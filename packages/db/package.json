@@ -1,0 +1,10 @@
+{
+  "name": "@countersign/db",
+  "version": "0.1.0",
+  "license": "Apache-2.0",
+  "type": "module",
+  "exports": { ".": "./src/index.ts" },
+  "scripts": { "migrate": "tsx src/migrate.ts", "typecheck": "tsc --noEmit" },
+  "dependencies": { "@neondatabase/serverless": "1.2.2", "ws": "8.23.1" },
+  "devDependencies": { "@types/ws": "8.18.1" }
+}

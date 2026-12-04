@@ -59,7 +59,17 @@ function deps(): VerifyDeps {
     network: TESTNET,
     readers: [new FixtureReader()],
     fetcher,
-    nonces: { seen: new Set<string>(), async consume(s: string, k: string, n: string) { const key = `${s}|${k}|${n}`; if (this.seen.has(key)) return false; this.seen.add(key); return true; } } as never,
+    nonces: (() => {
+      const seen = new Set<string>();
+      return {
+        async consume(s: string, k: string, n: string) {
+          const key = `${s}|${k}|${n}`;
+          if (seen.has(key)) return false;
+          seen.add(key);
+          return true;
+        },
+      };
+    })(),
     directories: new MemoryKV(),
     resolutions: new MemoryKV(),
   };

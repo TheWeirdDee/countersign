@@ -1,0 +1,26 @@
+import { readdir, readFile } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
+import { dirname, join } from "node:path";
+import { db, q } from "./index";
+
+const dir = join(dirname(fileURLToPath(import.meta.url)), "..", "migrations");
+await q("create table if not exists schema_migrations (version text primary key, applied_at timestamptz not null default now())");
+const done = new Set((await q<{ version: string }>("select version from schema_migrations")).map((r) => r.version));
+for (const f of (await readdir(dir)).filter((x) => x.endsWith(".sql")).sort()) {
+  if (done.has(f)) continue;
+  const sql = await readFile(join(dir, f), "utf8");
+  const c = await db().connect();
+  try {
+    await c.query("begin");
+    await c.query(sql);
+    await c.query("insert into schema_migrations (version) values ($1)", [f]);
+    await c.query("commit");
+    console.log(`applied ${f}`);
+  } catch (e) {
+    await c.query("rollback");
+    throw e;
+  } finally {
+    c.release();
+  }
+}
+await db().end();

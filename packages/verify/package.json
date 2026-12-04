@@ -1,0 +1,25 @@
+{
+  "name": "@countersign/verify",
+  "version": "0.1.0",
+  "description": "Countersign middleware: verify agent requests, apply site policy, charge with x402, record decisions",
+  "license": "Apache-2.0",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./hono": "./src/hono.ts",
+    "./express": "./src/express.ts",
+    "./next": "./src/next.ts",
+    "./pg": "./src/pg-store.ts",
+    "./node": "./src/node-fetch.ts",
+    "./remote": "./src/remote.ts"
+  },
+  "scripts": { "typecheck": "tsc --noEmit" },
+  "dependencies": {
+    "@countersign/core": "workspace:*",
+    "@countersign/db": "workspace:*",
+    "@x402/core": "2.33.0",
+    "undici": "7.16.0"
+  },
+  "peerDependencies": { "hono": ">=4" },
+  "devDependencies": { "hono": "4.10.7", "@types/express": "5.0.3" }
+}

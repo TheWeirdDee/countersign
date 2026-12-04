@@ -1,0 +1,18 @@
+.countersign
+internal
+*PRD*.md
+RESEARCH*.md
+NOTES*.md
+Pasted text*.txt
+.env
+.env.*
+!.env.example
+*.jwk
+*.key
+*.pem
+*.export
+wallet-export*.json
+secrets
+node_modules
+.turbo
+coverage

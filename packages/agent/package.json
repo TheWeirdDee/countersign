@@ -1,0 +1,16 @@
+{
+  "name": "@countersign/agent",
+  "version": "0.1.0",
+  "description": "Countersign agent SDK and CLI: Web Bot Auth signing, key directory, Concordium binding, x402 auto-pay with budgets",
+  "license": "Apache-2.0",
+  "type": "module",
+  "exports": { ".": "./src/index.ts", "./concordium": "./src/concordium.ts", "./node": "./src/node.ts" },
+  "bin": { "countersign": "./src/cli.ts" },
+  "scripts": { "typecheck": "tsc --noEmit" },
+  "dependencies": {
+    "@countersign/core": "workspace:*",
+    "@concordium/web-sdk": "12.1.0",
+    "@x402/concordium": "2.33.0",
+    "@x402/core": "2.33.0"
+  }
+}

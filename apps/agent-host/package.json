@@ -1,0 +1,19 @@
+{
+  "name": "@countersign/agent-host",
+  "private": true,
+  "type": "module",
+  "description": "Hosts the demo agents' key directories, Agent Cards and Ada's paid /quote endpoint",
+  "scripts": {
+    "dev": "tsx watch src/dev.ts",
+    "typecheck": "tsc --noEmit",
+    "build": "node build.mjs"
+  },
+  "dependencies": {
+    "@countersign/core": "workspace:*",
+    "hono": "4.10.7"
+  },
+  "devDependencies": {
+    "@hono/node-server": "1.19.6",
+    "esbuild": "0.28.2"
+  }
+}
