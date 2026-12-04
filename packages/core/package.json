@@ -1,0 +1,14 @@
+{
+  "name": "@countersign/core",
+  "version": "0.1.0",
+  "description": "Countersign verification core: Web Bot Auth signatures, Concordium resolution, policy, decision record",
+  "license": "Apache-2.0",
+  "type": "module",
+  "exports": { ".": "./src/index.ts" },
+  "scripts": { "typecheck": "tsc --noEmit" },
+  "dependencies": {
+    "http-message-sig": "0.3.0",
+    "structured-headers": "2.0.3"
+  },
+  "devDependencies": { "web-bot-auth": "0.2.0" }
+}

@@ -1,0 +1,43 @@
+# dependencies / builds
+node_modules/
+.pnpm-store/
+dist/
+.next/
+.turbo/
+.vercel/
+coverage/
+*.tsbuildinfo
+playwright-report/
+test-results/
+
+# private planning (never public)
+internal/
+*PRD*.md
+RESEARCH*.md
+NOTES*.md
+Pasted text*.txt
+
+# secrets
+.env
+.env.*
+!.env.example
+.countersign/
+*.jwk
+*.key
+*.pem
+wallet-export*.json
+*.export
+secrets/
+
+# local databases
+*.db
+*.sqlite
+pgdata/
+
+# media (video lives on YouTube)
+*.mp4
+*.mov
+*.webm
+*.mkv
+/video/
+.DS_Store
