@@ -1,0 +1,16 @@
+{
+  "name": "@countersign/facilitator",
+  "private": true,
+  "type": "module",
+  "description": "x402 Concordium exact facilitator (sponsored V1 transactions) with Countersign's caps and idempotency",
+  "scripts": { "build": "node build.mjs", "dev": "tsx watch src/dev.ts", "typecheck": "tsc --noEmit" },
+  "dependencies": {
+    "@concordium/web-sdk": "12.1.0",
+    "@countersign/core": "workspace:*",
+    "@countersign/db": "workspace:*",
+    "@x402/concordium": "2.33.0",
+    "@x402/core": "2.33.0",
+    "hono": "4.10.7"
+  },
+  "devDependencies": { "esbuild": "0.28.2", "@hono/node-server": "1.19.6" }
+}

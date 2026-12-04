@@ -4,7 +4,7 @@
   "description": "Countersign agent SDK and CLI: Web Bot Auth signing, key directory, Concordium binding, x402 auto-pay with budgets",
   "license": "Apache-2.0",
   "type": "module",
-  "exports": { ".": "./src/index.ts", "./concordium": "./src/concordium.ts", "./node": "./src/node.ts" },
+  "exports": { ".": "./src/index.ts", "./concordium": "./src/concordium.ts", "./node": "./src/node.ts", "./pay": "./src/pay.ts" },
   "bin": { "countersign": "./src/cli.ts" },
   "scripts": { "typecheck": "tsc --noEmit" },
   "dependencies": {

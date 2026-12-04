@@ -1,0 +1,14 @@
+{
+  "name": "@countersign/store",
+  "private": true,
+  "type": "module",
+  "description": "Northwind Supply: a labelled demo store protected by @countersign/verify (Concordium testnet)",
+  "scripts": { "build": "node build.mjs", "dev": "tsx watch src/dev.ts", "typecheck": "tsc --noEmit" },
+  "dependencies": {
+    "@countersign/core": "workspace:*",
+    "@countersign/db": "workspace:*",
+    "@countersign/verify": "workspace:*",
+    "hono": "4.10.7"
+  },
+  "devDependencies": { "esbuild": "0.28.2", "@hono/node-server": "1.19.6" }
+}

@@ -1,0 +1,107 @@
+"use client";
+import { useState } from "react";
+import { SCENARIOS, type Scenario, type StepResult } from "@/lib/demo/types";
+import { StepRow } from "@/components/step";
+import { Button, Card, Empty } from "@/components/ui";
+
+type Status = { kind: "idle" } | { kind: "running"; scenario: Scenario } | { kind: "done"; text: string } | { kind: "error"; text: string };
+
+export function TryClient() {
+  const [steps, setSteps] = useState<StepResult[]>([]);
+  const [status, setStatus] = useState<Status>({ kind: "idle" });
+  const [resetMsg, setResetMsg] = useState("");
+
+  async function run(scenario: Scenario) {
+    setSteps([]);
+    setStatus({ kind: "running", scenario });
+    try {
+      const res = await fetch("/api/demo/run", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ scenario }) });
+      if (res.status === 429) {
+        const j = (await res.json().catch(() => ({}))) as { retryAfter?: number };
+        setStatus({ kind: "error", text: `Give it ${j.retryAfter ?? 60} seconds — this demo runs on real testnet transactions.` });
+        return;
+      }
+      if (!res.ok || !res.body) throw new Error(`the server answered ${res.status}`);
+      const reader = res.body.getReader();
+      const dec = new TextDecoder();
+      let buf = "";
+      for (;;) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buf += dec.decode(value, { stream: true });
+        let nl: number;
+        while ((nl = buf.indexOf("\n")) >= 0) {
+          const line = buf.slice(0, nl);
+          buf = buf.slice(nl + 1);
+          if (!line.trim()) continue;
+          const msg = JSON.parse(line) as { type: string; step?: StepResult; ms?: number; decisions?: number; message?: string };
+          if (msg.type === "step" && msg.step) setSteps((s) => [...s, msg.step!]);
+          if (msg.type === "done") setStatus({ kind: "done", text: `Done in ${((msg.ms ?? 0) / 1000).toFixed(1)} s. ${msg.decisions} decisions recorded. See them in the trace below.` });
+          if (msg.type === "error") setStatus({ kind: "error", text: `This run didn't finish: ${msg.message}. Nothing was left half-done; you can run it again.` });
+        }
+      }
+    } catch (e) {
+      setStatus({ kind: "error", text: `This run didn't finish: ${(e as Error).message}. Nothing was left half-done; you can run it again.` });
+    }
+  }
+
+  async function reset() {
+    setResetMsg("Resetting…");
+    const res = await fetch("/api/demo/reset", { method: "POST" });
+    const j = (await res.json().catch(() => ({}))) as { retryAfter?: number };
+    setResetMsg(res.ok ? "Demo reset: blocks lifted and rate limits cleared. The decision record is kept." : res.status === 429 ? `Give it ${j.retryAfter ?? 60} seconds before resetting again.` : "Reset didn't work. Try again shortly.");
+  }
+
+  const running = status.kind === "running";
+  return (
+    <>
+      <div className="grid gap-4 md:grid-cols-3">
+        {(Object.keys(SCENARIOS) as Scenario[]).map((k) => (
+          <Card key={k} className="flex flex-col gap-3 p-4">
+            <h2 className="font-semibold">{SCENARIOS[k].title}</h2>
+            <p className="flex-1 text-sm text-ink-2">{SCENARIOS[k].blurb}</p>
+            <Button onClick={() => run(k)} disabled={running} aria-describedby="run-status">
+              {running && status.scenario === k ? (
+                <>
+                  <span aria-hidden="true" className="inline-block h-3 w-3 animate-spin rounded-full border-2 border-white/40 border-t-white" />
+                  Running…
+                </>
+              ) : (
+                "Run"
+              )}
+            </Button>
+          </Card>
+        ))}
+      </div>
+
+      <div className="mt-4 flex flex-wrap items-center gap-3">
+        <Button variant="secondary" onClick={reset} disabled={running}>
+          Reset demo
+        </Button>
+        <p role="status" className="text-sm text-muted">
+          {resetMsg}
+        </p>
+      </div>
+
+      <section aria-labelledby="stream" className="mt-8">
+        <h2 id="stream" className="mb-2 text-lg font-semibold">
+          Decisions
+        </h2>
+        <p id="run-status" role="status" aria-live="polite" className={status.kind === "error" ? "mb-3 text-sm text-bad" : "mb-3 text-sm text-muted"}>
+          {status.kind === "running" ? "Checking with Concordium…" : status.kind === "idle" ? "" : status.text}
+        </p>
+        {steps.length ? (
+          <Card>
+            <ol>
+              {steps.map((s, i) => (
+                <StepRow key={i} s={s} />
+              ))}
+            </ol>
+          </Card>
+        ) : (
+          <Empty>Run a scenario. Each step is a real signed request to the demo store, checked against Concordium testnet.</Empty>
+        )}
+      </section>
+    </>
+  );
+}

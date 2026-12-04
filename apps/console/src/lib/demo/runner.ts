@@ -1,0 +1,145 @@
+import "server-only";
+import { jwkThumbprint, McpClient, McpRegistryReader, DEFAULT_MCP_URL, publicKeyHex, signRequest, TESTNET, uuidv7, type Ed25519PublicJwk } from "@countersign/core";
+import { q, q1 } from "@countersign/db";
+import { STORE_URL, DEMO_SITE } from "@/lib/site-url";
+import { agentFetch, agentKey, AGENT_HOST, DISPLAY, SIGNATURE_AGENT, type DemoAgent } from "./agents";
+
+import { SCENARIOS, type Scenario, type StepResult } from "./types";
+export { SCENARIOS, type Scenario, type StepResult };
+
+/** Parse `Countersign-Result: outcome="…", action="…", …`. */
+export function parseResult(h: string | null): Record<string, string> {
+  const out: Record<string, string> = {};
+  if (!h) return out;
+  for (const m of h.matchAll(/([a-z_]+)="([^"]*)"/g)) out[m[1]!] = m[2]!;
+  return out;
+}
+
+const reader = () => new McpRegistryReader(TESTNET, new McpClient(process.env.CONCORDIUM_MCP_URL ?? DEFAULT_MCP_URL));
+
+/** Ada's public facts, read from public sources only: her key directory and the registry. */
+async function adaPublic() {
+  const dir = (await (await fetch(SIGNATURE_AGENT("ada"), { cache: "no-store" })).json()) as { keys: Ed25519PublicJwk[] };
+  const jwk = dir.keys[0];
+  if (!jwk) throw new Error("Ada's key directory has no keys");
+  const keyid = await jwkThumbprint(jwk);
+  const agent = await reader().agentByExternalReference({ namespace: TESTNET.keyNamespace, key_type: "ed25519", public_key_hex: publicKeyHex(jwk) });
+  return { keyid, badge: agent?.tokenAddress ?? null };
+}
+
+/** "Badge lookup only": accepts any request that names a valid badge. This is the comparison baseline. */
+async function badgeLookupOnly(badge: string | null): Promise<StepResult["baseline"]> {
+  if (!badge) return { verdict: "refused", detail: "No badge presented" };
+  const r = await reader().checkBadge(badge);
+  return r.ok ? { verdict: "allowed", detail: `check_badge(${badge}) → badge_valid: true` } : { verdict: "refused", detail: r.detail };
+}
+
+async function timed<T>(fn: () => Promise<T>): Promise<[T, number]> {
+  const t = performance.now();
+  const v = await fn();
+  return [v, Math.round(performance.now() - t)];
+}
+
+function fromResponse(base: Omit<StepResult, "status" | "ms">, res: Response, ms: number): StepResult {
+  const r = parseResult(res.headers.get("countersign-result"));
+  return { ...base, status: res.status, ms, decisionId: r.decision, outcome: r.outcome, reason: r.reason, action: r.action, owner: r.owner };
+}
+
+async function signedGet(name: DemoAgent, path: string, label: string, pay = false, headers: Record<string, string> = {}): Promise<StepResult> {
+  const url = `${STORE_URL}${path}`;
+  let payment: StepResult["payment"];
+  try {
+    const f = await agentFetch(name, { pay, onPayment: (p) => void (payment = { transaction: p.transaction, amount: p.amount, asset: p.asset, payer: p.payer }) });
+    const [res, ms] = await timed(() => f(url, { headers }));
+    return { ...fromResponse({ agent: DISPLAY[name], label, request: `GET ${path}` }, res, ms), payment };
+  } catch (e) {
+    return { agent: DISPLAY[name], label, request: `GET ${path}`, status: null, ms: 0, error: (e as Error).message };
+  }
+}
+
+/** The impostor signs with its own key but claims Ada's Signature-Agent and key id. */
+async function impostorGet(path: string, ada: { keyid: string; badge: string | null }): Promise<StepResult> {
+  const url = `${STORE_URL}${path}`;
+  const own = agentKey("evil");
+  const badgeHeader: Record<string, string> = ada.badge ? { "x-agent-badge": ada.badge } : {};
+  const headers = { ...badgeHeader, ...(await signRequest({ method: "GET", url, headers: badgeHeader }, { key: { ...own, kid: ada.keyid }, signatureAgent: SIGNATURE_AGENT("ada"), validitySeconds: 60 })) };
+  const [res, ms] = await timed(() => fetch(url, { headers, cache: "no-store" }));
+  return fromResponse({ agent: DISPLAY.evil, label: "Copies Ada's badge, directory and key id; signs with a different key", request: `GET ${path}` }, res, ms);
+}
+
+async function siteId() {
+  const s = await q1<{ id: string }>("select id from sites where slug = $1", [DEMO_SITE]);
+  if (!s) throw new Error("The demo site isn't set up yet");
+  return s.id;
+}
+
+async function ownerOf(name: DemoAgent): Promise<string> {
+  const dir = (await (await fetch(SIGNATURE_AGENT(name), { cache: "no-store" })).json()) as { keys: Ed25519PublicJwk[] };
+  const b = await reader().ownerOfKey({ namespace: TESTNET.keyNamespace, key_type: "ed25519", public_key_hex: publicKeyHex(dir.keys[0]!) });
+  if (!b) throw new Error(`${DISPLAY[name]}'s key isn't bound to an owner yet`);
+  return b.account;
+}
+
+/** One side of the comparison: the same request seen by "Badge lookup only" and by Countersign. */
+export async function compareOne(who: "ada" | "evil"): Promise<StepResult> {
+  const ada = await adaPublic();
+  const baseline = await badgeLookupOnly(ada.badge);
+  const step =
+    who === "ada"
+      ? await signedGet("ada", "/api/catalog", "Signs with her own registered key", false, ada.badge ? { "x-agent-badge": ada.badge } : {})
+      : await impostorGet("/api/catalog", ada);
+  return { ...step, baseline };
+}
+
+export async function runScenario(scenario: Scenario, ipHash: string | null, onStep: (s: StepResult) => void = () => {}): Promise<{ runId: string; steps: StepResult[] }> {
+  const runId = uuidv7();
+  await q("insert into demo_runs (id, scenario, ip_hash, status) values ($1,$2,$3,'running')", [runId, scenario, ipHash]);
+  const steps: StepResult[] = [];
+  const push = (s: StepResult) => {
+    steps.push(s);
+    onStep(s);
+  };
+  try {
+    if (scenario === "compare") {
+      push(await compareOne("ada"));
+      push(await compareOne("evil"));
+    } else if (scenario === "pay") {
+      push(await signedGet("ada", "/api/stock?sku=NW-1001", "Pays the x402 price from her registered agent wallet", true));
+    } else if (scenario === "ban") {
+      for (let n = 1; n <= 6; n++) push(await signedGet("bram", "/api/catalog", `Bram scrapes: request ${n} of 6`));
+      const sid = await siteId();
+      const owner = await ownerOf("bram");
+      await q(
+        "insert into bans (id, site_id, owner_account, reason, created_by) values ($1,$2,$3,$4,'demo') on conflict (site_id, owner_account) where lifted_at is null do nothing",
+        [uuidv7(), sid, owner, "Scraping too fast (Try it demo)"],
+      );
+      push(await signedGet("bram", "/api/catalog", "After the owner is blocked"));
+      push(await signedGet("ada", "/api/catalog", "Same owner, different agent"));
+      push(await signedGet("cleo", "/api/catalog", "Different owner, not blocked"));
+    }
+    await q("update demo_runs set status = 'done', detail = $2, finished_at = now() where id = $1", [runId, JSON.stringify({ steps })]);
+  } catch (e) {
+    await q("update demo_runs set status = 'failed', detail = $2, finished_at = now() where id = $1", [runId, JSON.stringify({ steps, error: (e as Error).message })]);
+    throw e;
+  }
+  return { runId, steps };
+}
+
+/** Reset: lift demo bans and clear rate buckets on the demo site. Decisions stay; the record is append-only. */
+export async function resetDemo() {
+  const sid = await siteId();
+  await q("update bans set lifted_at = now(), lifted_by = 'demo-reset' where site_id = $1 and created_by = 'demo' and lifted_at is null", [sid]);
+  await q("delete from rate_buckets where site_id = $1", [sid]);
+}
+
+/** Simple abuse guard: at most 20 runs per IP hash per 10 minutes, 300 per day overall. */
+export async function demoAllowed(ipHash: string | null) {
+  const r = await q1<{ mine: string; day: string }>(
+    `select count(*) filter (where ip_hash = $1 and started_at > now() - interval '10 minutes')::text as mine,
+            count(*) filter (where started_at > now() - interval '1 day')::text as day from demo_runs`,
+    [ipHash],
+  );
+  return Number(r?.mine ?? 0) < 20 && Number(r?.day ?? 0) < 300;
+}
+
+export { AGENT_HOST };
