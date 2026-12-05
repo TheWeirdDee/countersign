@@ -59,7 +59,8 @@ export async function setupAgent(input: SetupInput, mcp = new McpClient()): Prom
 
   // 1. Bind the agent key to the owner account (CIS-8, proof scheme solana-ed25519: raw ed25519 over canonical bytes)
   const bound = await tool(mcp, "Bind key", "owner_of_key", { ...n, external_key: extKey });
-  const boundAccount = bound?.account ?? bound?.registration?.account ?? bound?.concordium_account;
+  // Live shape (2026-12-05): { owner, external_key, proof_scheme, metadata, status, last_updated }
+  const boundAccount = bound?.owner ?? bound?.account ?? bound?.registration?.account ?? bound?.concordium_account;
   if (bound && boundAccount && boundAccount !== owner) throw new SetupError("Bind key", `key already bound to ${boundAccount}`);
   if (!bound) {
     const canon = await tool(mcp, "Bind key", "build_cis8_canonical_bytes", {

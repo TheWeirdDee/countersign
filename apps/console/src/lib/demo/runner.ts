@@ -4,7 +4,7 @@ import { q, q1 } from "@countersign/db";
 import { STORE_URL, DEMO_SITE } from "@/lib/site-url";
 import { agentFetch, agentKey, AGENT_HOST, DISPLAY, SIGNATURE_AGENT, type DemoAgent } from "./agents";
 
-import { SCENARIOS, type Scenario, type StepResult } from "./types";
+import { DEFAULT_GOAL, SCENARIOS, type Scenario, type StepResult } from "./types";
 export { SCENARIOS, type Scenario, type StepResult };
 
 /** Parse `Countersign-Result: outcome="…", action="…", …`. */
@@ -91,7 +91,7 @@ export async function compareOne(who: "ada" | "evil"): Promise<StepResult> {
   return { ...step, baseline };
 }
 
-export async function runScenario(scenario: Scenario, ipHash: string | null, onStep: (s: StepResult) => void = () => {}): Promise<{ runId: string; steps: StepResult[] }> {
+export async function runScenario(scenario: Scenario, ipHash: string | null, onStep: (s: StepResult) => void = () => {}, goal?: string): Promise<{ runId: string; steps: StepResult[] }> {
   const runId = uuidv7();
   await q("insert into demo_runs (id, scenario, ip_hash, status) values ($1,$2,$3,'running')", [runId, scenario, ipHash]);
   const steps: StepResult[] = [];
@@ -105,6 +105,9 @@ export async function runScenario(scenario: Scenario, ipHash: string | null, onS
       push(await compareOne("evil"));
     } else if (scenario === "pay") {
       push(await signedGet("ada", "/api/stock?sku=NW-1001", "Pays the x402 price from her registered agent wallet", true));
+    } else if (scenario === "plan") {
+      const { runAdaPlanner } = await import("./ada-llm");
+      await runAdaPlanner((goal || DEFAULT_GOAL).slice(0, 300), push);
     } else if (scenario === "ban") {
       for (let n = 1; n <= 6; n++) push(await signedGet("bram", "/api/catalog", `Bram scrapes: request ${n} of 6`));
       const sid = await siteId();

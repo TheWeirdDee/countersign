@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { SCENARIOS, type Scenario, type StepResult } from "@/lib/demo/types";
+import { DEFAULT_GOAL, SCENARIOS, type Scenario, type StepResult } from "@/lib/demo/types";
 import { StepRow } from "@/components/step";
 import { Button, Card, Empty } from "@/components/ui";
 
@@ -10,12 +10,13 @@ export function TryClient() {
   const [steps, setSteps] = useState<StepResult[]>([]);
   const [status, setStatus] = useState<Status>({ kind: "idle" });
   const [resetMsg, setResetMsg] = useState("");
+  const [goal, setGoal] = useState(DEFAULT_GOAL);
 
   async function run(scenario: Scenario) {
     setSteps([]);
     setStatus({ kind: "running", scenario });
     try {
-      const res = await fetch("/api/demo/run", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ scenario }) });
+      const res = await fetch("/api/demo/run", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ scenario, goal: scenario === "plan" ? goal : undefined }) });
       if (res.status === 429) {
         const j = (await res.json().catch(() => ({}))) as { retryAfter?: number };
         setStatus({ kind: "error", text: `Give it ${j.retryAfter ?? 60} seconds — this demo runs on real testnet transactions.` });
@@ -55,11 +56,17 @@ export function TryClient() {
   const running = status.kind === "running";
   return (
     <>
-      <div className="grid gap-4 md:grid-cols-3">
+      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
         {(Object.keys(SCENARIOS) as Scenario[]).map((k) => (
           <Card key={k} className="flex flex-col gap-3 p-4">
             <h2 className="font-semibold">{SCENARIOS[k].title}</h2>
             <p className="flex-1 text-sm text-ink-2">{SCENARIOS[k].blurb}</p>
+            {k === "plan" && (
+              <label className="flex flex-col gap-1 text-sm">
+                Ada&rsquo;s goal
+                <textarea value={goal} onChange={(e) => setGoal(e.target.value)} maxLength={300} rows={3} className="rounded-md border border-line bg-surface p-2 text-sm" />
+              </label>
+            )}
             <Button onClick={() => run(k)} disabled={running} aria-describedby="run-status">
               {running && status.scenario === k ? (
                 <>

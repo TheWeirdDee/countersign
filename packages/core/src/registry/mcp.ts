@@ -113,8 +113,10 @@ export class McpRegistryReader implements RegistryReader {
   async ownerOfKey(key: ExternalKey): Promise<KeyBinding | null> {
     const r: any = await this.tool("owner_of_key", { external_key: key });
     if (!r || r.__error) return null;
+    // Live shape (2026-12-05): { owner, external_key, proof_scheme, metadata, status: "Active", last_updated }
     const reg = r.registration ?? r;
-    const account = reg.account ?? reg.concordium_account ?? reg.owner ?? reg.creator;
+    if (reg.status !== undefined && reg.status !== "Active") return null;
+    const account = reg.owner ?? reg.account ?? reg.concordium_account;
     return typeof account === "string" ? { account, raw: r } : null;
   }
 

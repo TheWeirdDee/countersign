@@ -23,9 +23,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
           cache: pnpm
@@ -59,7 +59,7 @@ jobs:
       VERCEL_ORG_ID: team_DynDikINcNKt5d7S18IGTyz9
       VERCEL_PROJECT_ID: ${{ matrix.project }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         if: inputs.only == '' || inputs.only == matrix.name
       - name: Deploy ${{ matrix.name }} to Vercel (production)
         if: inputs.only == '' || inputs.only == matrix.name

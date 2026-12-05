@@ -46,5 +46,6 @@ export async function agentFetch(name: DemoAgent, opts: { pay?: boolean; onRefus
     if (!ledgers.has(name)) ledgers.set(name, new MemoryLedger());
     payments = { scheme: concordiumPaymentScheme(w), budget: DEMO_BUDGET, ledger: ledgers.get(name) };
   }
-  return createSignedFetch({ key, signatureAgent: SIGNATURE_AGENT(name), validitySeconds: 60, payments, onRefusal: opts.onRefusal, onPayment: opts.onPayment });
+  // Demo runs show 429s as they happen instead of waiting them out.
+  return createSignedFetch({ key, signatureAgent: SIGNATURE_AGENT(name), validitySeconds: 60, maxRateLimitRetries: 0, payments, onRefusal: opts.onRefusal, onPayment: opts.onPayment });
 }

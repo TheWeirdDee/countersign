@@ -1,0 +1,44 @@
+"use client";
+import { useState } from "react";
+import { Button, Chip } from "@/components/ui";
+
+type State = { kind: "idle" } | { kind: "busy"; msg: string } | { kind: "ok"; expiresAt: string } | { kind: "error"; msg: string };
+
+export function ProveClient({ site, owner, attribute }: { site: string; owner: string; attribute: string }) {
+  const [s, setS] = useState<State>({ kind: "idle" });
+  async function prove() {
+    try {
+      setS({ kind: "busy", msg: "Looking for the Concordium Browser Wallet…" });
+      const { detectConcordiumProvider } = await import("@concordium/browser-wallet-api-helpers");
+      const wallet = await detectConcordiumProvider(3000).catch(() => null);
+      if (!wallet) return setS({ kind: "error", msg: "The Concordium Browser Wallet isn't installed or enabled in this browser." });
+      setS({ kind: "busy", msg: "Preparing the request…" });
+      const c = await fetch("/api/v1/proofs/challenge", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ site, owner, attribute }) });
+      const ch = (await c.json()) as { id?: string; challenge?: string; statements?: unknown; error?: string };
+      if (!c.ok || !ch.id) return setS({ kind: "error", msg: ch.error ?? `Couldn't start (${c.status}).` });
+      setS({ kind: "busy", msg: "Approve the request in your wallet. Choose the identity behind the owner account." });
+      const vp = await wallet.requestVerifiablePresentation(ch.challenge!, ch.statements as never);
+      setS({ kind: "busy", msg: "Checking the proof against Concordium…" });
+      const v = await fetch("/api/v1/proofs/verify", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ challengeId: ch.id, presentation: vp.toString() }) });
+      const r = (await v.json()) as { ok: boolean; expiresAt?: string; why?: string; error?: string };
+      if (r.ok) setS({ kind: "ok", expiresAt: r.expiresAt! });
+      else setS({ kind: "error", msg: r.why ?? r.error ?? "The proof wasn't accepted." });
+    } catch (e) {
+      setS({ kind: "error", msg: (e as Error).message || "The wallet request was cancelled." });
+    }
+  }
+  return (
+    <div className="mt-6">
+      <Button onClick={prove} disabled={s.kind === "busy"}>Prove with Concordium Browser Wallet</Button>
+      <div role="status" aria-live="polite" className="mt-4 text-sm">
+        {s.kind === "busy" && <p className="text-muted">{s.msg}</p>}
+        {s.kind === "error" && <p className="text-bad">{s.msg}</p>}
+        {s.kind === "ok" && (
+          <p>
+            <Chip tone="ok">Proof accepted</Chip> Your agents can use this site&rsquo;s restricted pages until {new Date(s.expiresAt).toUTCString()}. Only the yes-or-no answer was shared; your date of birth wasn&rsquo;t.
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}
