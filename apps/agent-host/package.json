@@ -12,7 +12,7 @@
     "@countersign/agent": "workspace:*",
     "@countersign/core": "workspace:*",
     "@countersign/verify": "workspace:*",
-    "hono": "4.10.7"
+    "hono": "4.13.23"
   },
   "devDependencies": {
     "@hono/node-server": "1.19.6",
