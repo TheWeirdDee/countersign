@@ -155,6 +155,51 @@ importers:
         specifier: 0.28.2
         version: 0.28.2
 
+  examples/agents/ada:
+    dependencies:
+      '@countersign/core':
+        specifier: workspace:*
+        version: link:../../../packages/core
+      '@countersign/example-agents-shared':
+        specifier: workspace:*
+        version: link:../shared
+
+  examples/agents/bram:
+    dependencies:
+      '@countersign/core':
+        specifier: workspace:*
+        version: link:../../../packages/core
+      '@countersign/example-agents-shared':
+        specifier: workspace:*
+        version: link:../shared
+
+  examples/agents/cleo:
+    dependencies:
+      '@countersign/core':
+        specifier: workspace:*
+        version: link:../../../packages/core
+      '@countersign/example-agents-shared':
+        specifier: workspace:*
+        version: link:../shared
+
+  examples/agents/impostor:
+    dependencies:
+      '@countersign/core':
+        specifier: workspace:*
+        version: link:../../../packages/core
+      '@countersign/example-agents-shared':
+        specifier: workspace:*
+        version: link:../shared
+
+  examples/agents/shared:
+    dependencies:
+      '@countersign/agent':
+        specifier: workspace:*
+        version: link:../../../packages/agent
+      '@countersign/core':
+        specifier: workspace:*
+        version: link:../../../packages/core
+
   examples/worker:
     dependencies:
       '@countersign/verify':

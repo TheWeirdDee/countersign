@@ -1,0 +1,8 @@
+{
+  "name": "@countersign/example-agents-shared",
+  "private": true,
+  "type": "module",
+  "exports": { ".": "./agent.ts" },
+  "scripts": { "typecheck": "tsc --noEmit" },
+  "dependencies": { "@countersign/agent": "workspace:*", "@countersign/core": "workspace:*" }
+}

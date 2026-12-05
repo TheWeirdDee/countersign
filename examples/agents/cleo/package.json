@@ -1,0 +1,7 @@
+{
+  "name": "@countersign/example-agent-cleo",
+  "private": true,
+  "type": "module",
+  "scripts": { "start": "node --env-file-if-exists=../../../.env.local --import tsx index.ts", "typecheck": "tsc --noEmit" },
+  "dependencies": { "@countersign/core": "workspace:*", "@countersign/example-agents-shared": "workspace:*" }
+}

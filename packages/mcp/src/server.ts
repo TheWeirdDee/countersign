@@ -59,7 +59,7 @@ server.registerTool(
       method: z.enum(["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE"]).default("GET"),
       headers: z.record(z.string(), z.string()).optional().describe("Extra request headers"),
       body: z.string().optional().describe("Request body (sent as-is; bound to the signature by Content-Digest)"),
-      max_price: z.string().optional().describe("Highest price to pay for this one call, in the asset's display units"),
+      max_price: z.union([z.string(), z.number()]).optional().describe("Highest price to pay for this one call, in the asset's display units, e.g. \"0.05\""),
     },
   },
   async ({ url, method, headers, body, max_price }) => {
@@ -67,7 +67,7 @@ server.registerTool(
     const refusals: RefusalEvent[] = [];
     const paid: PaymentRecord[] = [];
     const f = createSignedFetch({ key, signatureAgent, payments, onRefusal: (e) => void refusals.push(e), onPayment: (p) => void paid.push(p) });
-    const res = await f(url, { method, headers, body, maxPrice: max_price });
+    const res = await f(url, { method, headers, body, maxPrice: max_price === undefined ? undefined : String(max_price) });
     const text = await res.text();
     const out = {
       status: res.status,
