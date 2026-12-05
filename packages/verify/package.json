@@ -22,7 +22,7 @@
     "@countersign/core": "workspace:*",
     "@countersign/db": "workspace:*",
     "@x402/core": "2.33.0",
-    "undici": "7.30.5",
+    "undici": "8.14.0",
     "@concordium/web-sdk": "12.1.0"
   },
   "peerDependencies": {
