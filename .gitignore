@@ -41,3 +41,7 @@ pgdata/
 *.mkv
 /video/
 .DS_Store
+
+# Cloudflare Worker local secrets
+.dev.vars
+.wrangler/
