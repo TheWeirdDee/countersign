@@ -19,9 +19,16 @@ export default async function BansPage({ params, searchParams }: { params: Promi
   const lift = liftBan.bind(null, site);
   return (
     <>
-      <PageTitle title="Blocked owners" sub="One block covers every agent an owner runs. Blocks are checked on every request and never cached." />
+      <PageTitle title="Blocked owners" sub="A block covers every agent bound to the owner's Concordium account. Blocks are checked on every request and never cached." />
       {bans.length === 0 ? (
-        <Empty>No owners are blocked.</Empty>
+        <Empty>
+          No owners are blocked right now.
+          {a.site.is_demo && (
+            <>
+              {" "}To see one, run <a className="text-accent underline" href="/try">Block the owner</a> on Try it: it blocks Bram&rsquo;s owner, shows Bram and Ada refused and Cleo allowed, then lifts the block.
+            </>
+          )}
+        </Empty>
       ) : (
         <Card className="overflow-x-auto">
           <table className="w-full min-w-[720px] text-sm">

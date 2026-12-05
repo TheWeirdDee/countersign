@@ -4,7 +4,7 @@ import { q, q1 } from "@countersign/db";
 import { uuidv7 } from "@countersign/core";
 
 /** Attributes a site can ask an owner to prove. Only age is offered for now. */
-export const ATTRIBUTES = { ageOver18: { label: "The owner is over 18", minimumAge: 18 } } as const;
+export const ATTRIBUTES = { ageOver18: { label: "The owner is 18 or older", minimumAge: 18 } } as const;
 export type Attribute = keyof typeof ATTRIBUTES;
 const ATTESTATION_DAYS = 30;
 

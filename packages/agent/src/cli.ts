@@ -3,10 +3,10 @@
  * countersign — agent CLI.
  *   countersign init --name ada [--key .countersign/agents/ada.jwk]
  *   countersign setup --name ada --owner <wallet export> [--agent-wallet <wallet export>]
- *                     --signature-agent <directory URL> --card-url <card URL> --card-out <file> [--description ...]
+ *                     --signature-agent <directory URL> --card-url <card URL> --card-out <file> [--description ...] [--skills <skills.json>]
  *   countersign fetch <url> --name ada --signature-agent <url> [--pay-wallet <export>] [--max-price 0.05]
  */
-import { writeFile, mkdir } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
 import { parseArgs } from "node:util";
 import { publicKeyHex, sha256Hex } from "@countersign/core";
@@ -25,6 +25,7 @@ const { positionals, values } = parseArgs({
     "signature-agent": { type: "string" },
     "card-url": { type: "string" },
     "card-out": { type: "string" },
+    skills: { type: "string" },
     description: { type: "string" },
     "pay-wallet": { type: "string" },
     "max-price": { type: "string" },
@@ -62,6 +63,7 @@ async function main() {
       agentWallet,
       signatureAgent: req("signature-agent"),
       cardUrl,
+      skills: values.skills ? JSON.parse(await readFile(values.skills, "utf8")) : undefined,
       log: (step, msg) => console.error(`[${step}] ${msg}`),
       publishCard: async (bytes) => {
         await mkdir(dirname(cardOut), { recursive: true });

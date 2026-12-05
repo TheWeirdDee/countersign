@@ -100,7 +100,7 @@ export function RuleForm({ slug, csrf }: { slug: string; csrf: string }) {
           <label className="flex flex-col gap-1 text-sm">
             Owner must prove
             <select name="attribute" className={input}>
-              <option value="ageOver18">Over 18</option>
+              <option value="ageOver18">18 or older</option>
             </select>
           </label>
         )}

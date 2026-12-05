@@ -10,9 +10,11 @@ During the build we found no documented way to obtain testnet USDR or EURR units
 
 What we checked on 5 December 2026:
 
-- `getTokenList` on a testnet node lists 33 PLTs, including `USDR` and `EURR`. They exist, but only each token's governance account can mint, and StablR publishes no testnet faucet.
-- The only Concordium testnet stablecoin faucet we found is [EUROe's](https://concordium-faucet-dev.euroe.com). EUROe is a CIS-2 smart-contract token, not a PLT. The x402 `exact` scheme's token payment is a PLT `tokenUpdate` transaction, so EUROe can't be used with it.
-- Creating our own PLT needs a chain-level update, which is not open to ordinary testnet accounts.
+- `getTokenList` on a testnet node lists 33 PLTs, including `USDR` and `EURR`. They exist, but only their issuer can mint or distribute them, and we found no published faucet or distribution for them.
+- Concordium has a manual process for issuing a custom test PLT on testnet. That would exercise the PLT payment path end to end, but it would not be a real stablecoin, and we didn't have one issued in time.
+- We found an [EUROe testnet faucet](https://concordium-faucet-dev.euroe.com). EUROe is a CIS-2 smart-contract token. The x402 package version we use (`@x402/concordium` 2.33.0) builds token payments as PLT `tokenUpdate` transactions, so we don't expect it to work with EUROe, but we did not test it.
+
+In short: the live demo settles in test CCD. We did not demonstrate a live stablecoin payment.
 
 ## Decision
 

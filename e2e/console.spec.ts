@@ -7,20 +7,21 @@ test("landing page shows real recent decisions and links to the live demo", asyn
   await expect(page.locator('a[href*="ccdexplorer.io/testnet/transaction/"]').first()).toBeAttached();
 });
 
-test("compare: Ada is let in, the impostor holding her public badge is refused", async ({ page }) => {
+test("compare: one click runs both; Ada is let in, the copied badge is refused", async ({ page }) => {
   await page.goto("/compare");
-  await page.getByRole("button", { name: "Send Ada's request" }).click();
+  await page.getByRole("button", { name: "Run both requests" }).click();
+  await expect(page.getByText("Ada allowed", { exact: true })).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByText("Copied badge refused", { exact: true })).toBeVisible({ timeout: 60_000 });
   const table = page.locator("table").first();
-  await expect(table.locator("tbody tr").first()).toContainText(/HTTP\s*200/, { timeout: 45_000 });
-  await page.getByRole("button", { name: "Send the impostor's request" }).click();
-  await expect(table.locator("tbody tr").first()).toContainText(/HTTP\s*403/, { timeout: 45_000 });
+  await expect(table).toContainText(/HTTP\s*200/);
+  await expect(table).toContainText(/HTTP\s*403/);
 });
 
 test("demo console traffic page lists decisions with traces", async ({ page }) => {
   await page.goto("/app/sites/northwind/traffic");
   await expect(page.locator("table").first()).toBeVisible();
-  const first = page.locator('a[href*="/decisions/"]').first();
-  await first.click();
+  await page.getByRole("link", { name: /^View decision/ }).first().click();
+  await expect(page.getByText("What happened")).toBeVisible();
   await expect(page.getByText(/signature/i).first()).toBeVisible();
 });
 

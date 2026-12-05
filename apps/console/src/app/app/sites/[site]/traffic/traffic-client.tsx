@@ -49,7 +49,7 @@ export function TrafficClient({ slug, initial, query }: { slug: string; initial:
             <caption className="sr-only">Decisions, newest first</caption>
             <thead className="text-left text-muted">
               <tr className="border-b border-line">
-                {["Time", "Outcome", "Action", "Owner", "Agent", "Method", "Path", "Rule", "Check time"].map((h) => (
+                {["Time (UTC)", "Outcome", "Action", "Owner", "Agent", "Method", "Path", "Rule", "Check time", ""].map((h) => (
                   <th key={h} scope="col" className="px-3 py-2 font-medium">
                     {h}
                   </th>
@@ -60,9 +60,7 @@ export function TrafficClient({ slug, initial, query }: { slug: string; initial:
               {rows.map((d) => (
                 <tr key={d.id} className="border-b border-line-2 last:border-b-0 hover:bg-canvas">
                   <td className="px-3 py-2 tabular whitespace-nowrap">
-                    <a className="text-accent hover:underline" href={`/app/sites/${slug}/decisions/${d.id}`}>
-                      <time dateTime={d.receivedAt}>{new Date(d.receivedAt).toISOString().replace("T", " ").slice(5, 19)}</time>
-                    </a>
+                    <time dateTime={d.receivedAt}>{new Date(d.receivedAt).toISOString().replace("T", " ").slice(5, 19)}</time>
                   </td>
                   <td className="px-3 py-2">
                     <OutcomeChip outcome={d.outcome} reason={d.reason} />
@@ -78,6 +76,11 @@ export function TrafficClient({ slug, initial, query }: { slug: string; initial:
                   </td>
                   <td className="px-3 py-2">{d.ruleName ?? "—"}</td>
                   <td className="px-3 py-2 tabular text-right">{d.totalMs} ms</td>
+                  <td className="px-3 py-2 whitespace-nowrap">
+                    <a className="text-accent underline" href={`/app/sites/${slug}/decisions/${d.id}`}>
+                      View decision<span className="sr-only"> at {d.receivedAt}</span>
+                    </a>
+                  </td>
                 </tr>
               ))}
             </tbody>

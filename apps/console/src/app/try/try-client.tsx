@@ -11,9 +11,11 @@ export function TryClient() {
   const [status, setStatus] = useState<Status>({ kind: "idle" });
   const [resetMsg, setResetMsg] = useState("");
   const [goal, setGoal] = useState(DEFAULT_GOAL);
+  const [ran, setRan] = useState<Scenario | null>(null);
 
   async function run(scenario: Scenario) {
     setSteps([]);
+    setRan(scenario);
     setStatus({ kind: "running", scenario });
     try {
       const res = await fetch("/api/demo/run", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ scenario, goal: scenario === "plan" ? goal : undefined }) });
@@ -37,7 +39,7 @@ export function TryClient() {
           if (!line.trim()) continue;
           const msg = JSON.parse(line) as { type: string; step?: StepResult; ms?: number; decisions?: number; message?: string };
           if (msg.type === "step" && msg.step) setSteps((s) => [...s, msg.step!]);
-          if (msg.type === "done") setStatus({ kind: "done", text: `Done in ${((msg.ms ?? 0) / 1000).toFixed(1)} s. ${msg.decisions} decisions recorded. See them in the trace below.` });
+          if (msg.type === "done") setStatus({ kind: "done", text: `Done in ${((msg.ms ?? 0) / 1000).toFixed(1)} s. ${msg.decisions} decisions recorded; each row links to its full trace.` });
           if (msg.type === "error") setStatus({ kind: "error", text: `This run didn't finish: ${msg.message}. Nothing was left half-done; you can run it again.` });
         }
       }
@@ -58,8 +60,11 @@ export function TryClient() {
     <>
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
         {(Object.keys(SCENARIOS) as Scenario[]).map((k) => (
-          <Card key={k} className="flex flex-col gap-3 p-4">
-            <h2 className="font-semibold">{SCENARIOS[k].title}</h2>
+          <Card key={k} className={`flex flex-col gap-3 p-4 ${k === "compare" ? "border-accent/40" : ""}`}>
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="font-semibold">{SCENARIOS[k].title}</h2>
+              {SCENARIOS[k].note && <span className="rounded-full border border-accent/40 px-2 py-0.5 text-[11px] text-accent">{SCENARIOS[k].note}</span>}
+            </div>
             <p className="flex-1 text-sm text-ink-2">{SCENARIOS[k].blurb}</p>
             {k === "plan" && (
               <label className="flex flex-col gap-1 text-sm">
@@ -74,9 +79,14 @@ export function TryClient() {
                   Running…
                 </>
               ) : (
-                "Run"
+                SCENARIOS[k].action
               )}
             </Button>
+            {ran === k && status.kind !== "idle" && !running && (
+              <a href="#stream" className={`text-xs ${status.kind === "error" ? "text-bad" : "text-accent"} hover:underline`}>
+                {status.kind === "error" ? "Didn't finish, see below ↓" : `Done: ${steps.length} decisions below ↓`}
+              </a>
+            )}
           </Card>
         ))}
       </div>
@@ -91,8 +101,8 @@ export function TryClient() {
       </div>
 
       <section aria-labelledby="stream" className="mt-8">
-        <h2 id="stream" className="mb-2 text-lg font-semibold">
-          Decisions
+        <h2 id="stream" className="mb-2 scroll-mt-20 text-lg font-semibold">
+          {ran ? `Decisions: ${SCENARIOS[ran].title}` : "Decisions"}
         </h2>
         <p id="run-status" role="status" aria-live="polite" className={status.kind === "error" ? "mb-3 text-sm text-bad" : "mb-3 text-sm text-muted"}>
           {status.kind === "running" ? "Checking with Concordium…" : status.kind === "idle" ? "" : status.text}

@@ -7,7 +7,7 @@ import { ProveClient } from "./prove-client";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Prove an owner attribute", robots: { index: false } };
 
-const ATTR: Record<string, string> = { ageOver18: "that you are over 18" };
+const ATTR: Record<string, string> = { ageOver18: "that you are 18 or older" };
 
 export default async function ProvePage({ params, searchParams }: { params: Promise<{ site: string }>; searchParams: Promise<{ owner?: string; attribute?: string }> }) {
   const { site } = await params;

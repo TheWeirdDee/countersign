@@ -34,7 +34,22 @@ Run the facilitator with a funded sponsor account and per-merchant fee credit, o
 
 ## 6. Pilots
 
-Run two merchants for 30 days: a paid data API and an online store. Measure the agent requests that were blocked before and are allowed now, and the revenue they bring.
+### First pilot: one paid data API, one endpoint, one developer
+
+- **Who.** One operator of a paid data API (prices, stock or market data) that already gets agent traffic and blocks or rate-limits it by IP today.
+- **Scope.** One endpoint behind Countersign in local mode, for 30 days, with one rule: verified owners pay a fixed price per request with x402; unsigned and failed requests keep today's behaviour.
+- **Onboarding.** Their developer follows [`examples/protect-hono`](../examples/protect-hono/) and [quickstart-site.md](quickstart-site.md) without our help. We watch, note every place they get stuck, and fix the docs before anyone else starts.
+- **First measurements.**
+  1. Time from clone to the first verified request on their endpoint (target: under 30 minutes).
+  2. Payment success rate: settled payments over 402 responses that an agent tried to pay (target: 99% or better).
+  3. Verification latency with a warm cache (target: p95 of 25 ms or less).
+  4. False refusals: verified owners refused for anything other than their own rule (target: none).
+- **Safe default and rollback.** The site's registry failure mode stays `fail_closed` for paid routes. Rollback is removing one middleware line; decisions stay in their database.
+- **Before real money.** Sponsor budget and per-payer limits set, key rotation for the sponsor account in a KMS, payment deduplication checked under retries (already tested on testnet), separate databases per tenant, and an on-call contact for the operator.
+
+### After that
+
+A second pilot with an online store, measuring the agent requests that were blocked before and are allowed now, and the revenue they bring.
 
 ## 7. Standards
 

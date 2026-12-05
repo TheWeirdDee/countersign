@@ -4,11 +4,17 @@
 
 **Agent access control for websites and APIs.** Countersign lets your site allow, charge or block AI agents by the verified person who answers for them.
 
-Sites block AI agents wholesale because they can't tell a real customer's agent from a scraper. Countersign checks a Web Bot Auth signature on every agent request, traces the signing key on Concordium to an identity-verified owner and their registered agent, and applies your rule: allow, charge per request with x402, rate-limit or block the owner — every agent they run, not just one bot.
+Sites block AI agents wholesale because they can't tell a real customer's agent from a scraper. Countersign checks a Web Bot Auth signature on every agent request, traces the signing key on Concordium to an identity-verified owner and their registered agent, and applies your rule: allow, charge per request with x402, rate-limit or block the owner — every agent bound to that owner's account, not just one bot.
 
 ▶ Live demo: https://countersign-live.vercel.app  ·  🎬 2-minute video: link added when the video is published  ·  🔎 Agent on CCDExplorer: [Ada's registration](https://ccdexplorer.io/testnet/transaction/1e86a04998f7bbc4cd0948cf23029588c2da69762967c43e1eb4df24dee9e3f2)
 
 Everything runs on Concordium **testnet**. The demo store, Northwind Supply, is labelled as a demo: its orders are not real and nothing ships.
+
+**Start here**
+
+- **Judging or evaluating (2 minutes, nothing to install).** Open [Compare](https://countersign-live.vercel.app/compare) and press *Run both requests*: Ada gets 200, the impostor holding her valid, copied badge gets 403. Follow *see the checks* to the failed step. Then open a [paid request's trace](https://countersign-live.vercel.app/app/sites/northwind/payments): 402 → sponsored settlement → 200, with the [CCDExplorer receipt](https://ccdexplorer.io/testnet/transaction/b5f955552dee9ceb9bb50297303aa0ccd9185e6fa62aa6cf0de2be1dd785e869).
+- **Running an API.** [`examples/protect-hono`](examples/protect-hono/): create a site with `pnpm site create`, protect one endpoint, and see an unsigned request and a copied identity refused and a registered agent accepted. About 10 minutes with a Postgres database.
+- **Building an agent.** [docs/quickstart-agent.md](docs/quickstart-agent.md), or sign in with the Browser Wallet at [Your agents](https://countersign-live.vercel.app/app/owner).
 
 ## The problem
 
@@ -20,7 +26,7 @@ Evidence: on 1 July 2025 Cloudflare announced it was [changing the default to bl
 
 1. **The agent signs.** Each request carries an HTTP Message Signature (RFC 9421) from the agent's Ed25519 key, and a `Signature-Agent` header pointing to the agent's signed key directory.
 2. **Countersign traces the key to a person.** It verifies the signature and the directory, then asks Concordium: which account bound this key (CIS-8), which registered agent uses it (CIS-8004), and does the agent's on-chain card and badge match? Concordium accounts belong to identity-verified people.
-3. **Your rule decides.** Allow, charge per request with x402, rate-limit or ban the owner. A ban applies to every agent that owner runs. Each decision is written to a hash chain that is anchored on Concordium, with a plain-words explanation.
+3. **Your rule decides.** Allow, charge per request with x402, rate-limit or ban the owner. A ban applies to every agent bound to that owner's account. Each decision is written to a hash chain that is anchored on Concordium, with a plain-words explanation.
 
 ```mermaid
 sequenceDiagram
@@ -48,7 +54,7 @@ sequenceDiagram
 
 | Concordium component | What Countersign uses it for | Where |
 |---|---|---|
-| Concordium ID (identity-verified accounts) | The owner every decision is about. Sites can also ask the owner to prove an attribute (over 18) with a zero-knowledge proof from the Browser Wallet. | [`apps/console/src/lib/proofs.ts`](apps/console/src/lib/proofs.ts), [`apps/console/src/app/prove/`](apps/console/src/app/prove/) |
+| Concordium ID (identity-verified accounts) | The owner every decision is about. Sites can also ask the owner to prove an attribute (18 or older) with a zero-knowledge proof from the Browser Wallet. | [`apps/console/src/lib/proofs.ts`](apps/console/src/lib/proofs.ts), [`apps/console/src/app/prove/`](apps/console/src/app/prove/) |
 | CIS-8 key binding `<12801,0>` | Binds the agent's Ed25519 Web Bot Auth key to the owner's account; `owner_of_key` tells the verifier who answers for a key | [`packages/core/src/pipeline.ts`](packages/core/src/pipeline.ts), [`packages/agent/src/setup/setup.ts`](packages/agent/src/setup/setup.ts) |
 | CIS-8004 agent registration `<12802,0>`, Agent Card and badge | Registers the agent with its card hash and payment wallet; the verifier checks the served card against the on-chain hash and checks the badge | [`packages/core/src/pipeline.ts`](packages/core/src/pipeline.ts), [`packages/agent/src/setup/setup.ts`](packages/agent/src/setup/setup.ts) |
 | Agent Registry MCP (hosted) | Read path for all registry lookups | [`packages/core/src/registry/mcp.ts`](packages/core/src/registry/mcp.ts) |
@@ -78,7 +84,19 @@ From [`RESULTS.md`](RESULTS.md), measured on 5 December 2026 against the live de
 
 Misses: none in this run. The same run against a badge-only check (the common approach) let both Ada and the impostor in; try it at [/compare](https://countersign-live.vercel.app/compare).
 
-## Run it locally in 5 commands
+## Run it locally
+
+This runs the whole demo (console, store, agent host, facilitator). To protect your own API you need much less: see [`examples/protect-hono`](examples/protect-hono/).
+
+You need, before the commands:
+
+- Node 22+ and pnpm 11.
+- A Postgres 16 database (Neon's free plan works): `DATABASE_URL`.
+- Funded testnet accounts, exported from the Concordium Browser Wallet (test CCD comes from its faucet): a sponsor for transaction fees (`FACILITATOR_SPONSOR_*`), a paying agent wallet (`ADA_WALLET_*`), and optionally an anchor account (`ANCHOR_*`).
+- Agent keys (`ADA_AGENT_JWK` and the others) from `pnpm countersign init`. The demo agents' registrations on testnet are tied to the maintainer's keys, so with your own keys you register your own agents ([Set up your agent](#set-up-your-agent)).
+- Optional: an OpenAI-compatible endpoint for Ada's planner (`LLM_*`).
+
+`.env.example` lists every variable with a comment.
 
 ```
 git clone https://github.com/TheWeirdDee/countersign && cd countersign
@@ -88,9 +106,11 @@ pnpm migrate && pnpm seed    # Postgres schema, demo sites, rules and an admin u
 pnpm dev                     # console :3000, store :3001, agent-host :3002, facilitator :8402
 ```
 
-You need Node 22+, pnpm, a Postgres database (Neon's free plan works) and funded testnet accounts. Get test CCD from the Concordium Browser Wallet on testnet. The demo agents (Ada, Bram, Cleo) are already registered on testnet. To make your own, see [Set up your agent](#set-up-your-agent).
+What success looks like: `pnpm dev` prints four listening addresses. Open http://localhost:3000/try and run *Ada vs an impostor*: one row 200 *Verified*, one row 403 *Signature doesn't verify*. Each row links to its trace in the local console.
 
 ## Add it to your site
+
+Sites are created by the operator with `pnpm site create <slug> --name ... --host ...`; API keys for remote mode with `pnpm site key <slug>`, revoked with `pnpm site revoke <prefix>` ([`apps/console/scripts/site.ts`](apps/console/scripts/site.ts)). There is no self-serve sign-up yet. A complete, tested walk-through: [`examples/protect-hono`](examples/protect-hono/).
 
 **Hono or any Node server** (local mode, your own Postgres):
 
@@ -107,15 +127,27 @@ app.get("/api/data", (c) => c.json({ owner: c.get("countersign").owner?.account 
 
 ```ts
 import { withCountersign } from "@countersign/verify/next";
+import { localCountersign } from "@countersign/verify/local";
+
 export const GET = withCountersign(localCountersign("my-site"), async (req, { countersign }) =>
   Response.json({ agent: countersign.agent?.name }));
 ```
 
-**Express:** `app.use("/api", countersignExpress(localCountersign("my-site")))`, from `@countersign/verify/express`.
+**Express:**
+
+```ts
+import express from "express";
+import { countersignExpress } from "@countersign/verify/express";
+import { localCountersign } from "@countersign/verify/local";
+
+const app = express();
+app.use(express.raw({ type: "*/*" })); // the exact body bytes are bound by Content-Digest
+app.use("/api", countersignExpress(localCountersign("my-site")));
+```
 
 **Cloudflare Worker** (remote mode, no database on your side): [`examples/worker/`](examples/worker/) puts Countersign in front of any origin. Each request is checked by the console's `POST /api/v1/verify` with a site API key. It was run in `workerd` (`wrangler dev`) in front of the live store, with the results in its README; it isn't deployed to a Cloudflare account for the demo.
 
-Rules (allow, charge, rate-limit, require an owner proof, ban an owner) are set in the console with a dry run against recent traffic. Refusals are `application/problem+json` with a stable [reason code](docs/reference/reason-codes.md). Quickstart: [docs/quickstart-site.md](docs/quickstart-site.md).
+Rules (allow, charge, rate-limit, require an owner proof, ban an owner) are set in the console of your own deployment, with a dry run against recent traffic; the public console is a read-only demo. Refusals are `application/problem+json` with a stable [reason code](docs/reference/reason-codes.md). Quickstart: [docs/quickstart-site.md](docs/quickstart-site.md).
 
 ## Set up your agent
 
@@ -184,10 +216,10 @@ Details, the verification steps and the data model: [docs/architecture.md](docs/
 - Revocation (an unbound key, a deregistered agent) is seen within the cache TTL: 60 seconds by default. A site that opts into `allow_cached` can keep using a cached result for up to 10 minutes while the registry is unreachable.
 - An owner can open another account from the same identity, so a ban costs them a new account. Evading it again costs a new identity.
 - The Web Bot Auth draft may change. Countersign follows draft-ietf-webbotauth-httpsig-protocol-01.
-- The owner attribute proof (over 18) is implemented but was not tested end to end with a Browser Wallet identity before submission.
+- The owner attribute proof (18 or older) is implemented but was not tested end to end with a Browser Wallet identity before submission.
 - The browser owner pages were tested with signatures made by the SDK and with the payloads checked against each contract's schema, but not yet clicked through with a real Browser Wallet.
-- Stablecoin PLTs (USDR, EURR) are supported but the demo charges in CCD: we found no way to get testnet units ([ADR 0004](docs/decisions/0004-asset.md)).
-- Sites are onboarded by the operator (`pnpm seed`, [`apps/console/scripts/create-api-key.ts`](apps/console/scripts/create-api-key.ts)); there is no self-serve site sign-up yet.
+- The live demo settles in test CCD. We did not demonstrate a live stablecoin payment. The x402 package supports protocol-level tokens such as USDR and EURR, but we had no testnet balance of them ([ADR 0004](docs/decisions/0004-asset.md)).
+- Sites are onboarded by the operator with `pnpm site`; there is no self-serve site sign-up yet.
 - The code has not had an external security review.
 
 ## Path to mainnet

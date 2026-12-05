@@ -101,11 +101,13 @@ export interface OwnerRow {
   last_seen: Date;
   banned: boolean;
   rate_limited: string;
+  agent_names: string | null;
 }
 export async function listOwners(siteId: string) {
   return q<OwnerRow>(
     `select owner_account,
        count(distinct agent_token)::text as agents,
+       string_agg(distinct entry->'agent'->>'name', ', ') as agent_names,
        count(*) filter (where received_at > now() - interval '24 hours')::text as requests_24h,
        max(received_at) as last_seen,
        exists(select 1 from bans b where b.site_id = d.site_id and b.owner_account = d.owner_account and b.lifted_at is null) as banned,

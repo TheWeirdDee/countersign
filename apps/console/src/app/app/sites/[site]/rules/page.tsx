@@ -70,7 +70,9 @@ export default async function RulesPage({ params }: { params: Promise<{ site: st
           <RuleForm slug={site} csrf={a.user.csrf} />
         ) : (
           <p className="text-sm text-muted">
-            {a.site.is_demo ? "This is the public demo site, so its rules are read-only. " : ""}
+            {a.site.is_demo
+              ? "This is the public demo, so its rules are read-only and nothing can be saved here. On your own deployment, site owners add a rule with a form on this page; each rule gets a dry run against the last 24 hours of traffic, showing how many past requests it would have changed, before it is saved. "
+              : ""}
             <a className="text-accent underline" href={`/login?next=/app/sites/${site}/rules`}>
               Sign in
             </a>{" "}

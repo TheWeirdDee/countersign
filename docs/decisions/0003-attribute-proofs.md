@@ -4,7 +4,7 @@ Status: accepted, 5 December 2026. Implemented; not yet tested end to end with a
 
 ## Context
 
-Some sites must restrict content by a property of the person behind the agent, such as being over 18. The agent can't prove that itself. The owner can, from their Concordium identity, without revealing their date of birth.
+Some sites must restrict content by a property of the person behind the agent, such as being 18 or older. The agent can't prove that itself. The owner can, from their Concordium identity, without revealing their date of birth.
 
 ## Decision
 
@@ -24,7 +24,7 @@ On success, the console stores an attestation for (site, owner, attribute) for 3
 
 ## Consequences
 
-- Sites learn only "over 18: yes", never the date of birth.
+- Sites learn only "18 or older: yes", never the date of birth.
 - Check 5 binds the proof to the owner the verifier traced from the agent's key, so one person can't prove for another person's agents.
 - The attestation is stored by the site, not on-chain. Moving it between sites would need a shared attestation registry, which is out of scope.
 - This hasn't been run with a real testnet identity yet. Before relying on it, test it end to end with a Browser Wallet testnet identity.

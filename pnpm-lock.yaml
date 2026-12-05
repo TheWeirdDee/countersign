@@ -206,6 +206,21 @@ importers:
         specifier: workspace:*
         version: link:../../../packages/core
 
+  examples/protect-hono:
+    dependencies:
+      '@countersign/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      '@countersign/verify':
+        specifier: workspace:*
+        version: link:../../packages/verify
+      '@hono/node-server':
+        specifier: 1.19.6
+        version: 1.19.6(hono@4.13.23)
+      hono:
+        specifier: 4.13.23
+        version: 4.13.23
+
   examples/worker:
     dependencies:
       '@countersign/verify':

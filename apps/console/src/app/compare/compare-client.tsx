@@ -19,10 +19,17 @@ function Verdict({ allowed, text }: { allowed: boolean; text: string }) {
 
 export function CompareClient() {
   const [rows, setRows] = useState<Row[]>([]);
-  const [busy, setBusy] = useState<null | "ada" | "evil">(null);
+  const [busy, setBusy] = useState<null | "ada" | "evil" | "both">(null);
 
-  async function send(who: "ada" | "evil") {
-    setBusy(who);
+  async function both() {
+    setBusy("both");
+    await send("ada", true);
+    await send("evil", true);
+    setBusy(null);
+  }
+
+  async function send(who: "ada" | "evil", keepBusy = false) {
+    if (!keepBusy) setBusy(who);
     try {
       const res = await fetch("/api/demo/compare", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ who }) });
       const j = (await res.json()) as { step?: StepResult; error?: string; retryAfter?: number };
@@ -31,14 +38,21 @@ export function CompareClient() {
     } catch (e) {
       setRows((r) => [{ who, error: (e as Error).message }, ...r]);
     } finally {
-      setBusy(null);
+      if (!keepBusy) setBusy(null);
     }
   }
+
+  const last = (who: "ada" | "evil") => rows.find((r) => r.who === who && r.step?.status != null)?.step;
+  const ada = last("ada");
+  const evil = last("evil");
 
   return (
     <>
       <div className="flex flex-wrap gap-3">
-        <Button onClick={() => send("ada")} disabled={busy !== null}>
+        <Button onClick={both} disabled={busy !== null}>
+          {busy === "both" ? "Sending both…" : "Run both requests"}
+        </Button>
+        <Button variant="secondary" onClick={() => send("ada")} disabled={busy !== null}>
           {busy === "ada" ? "Sending…" : "Send Ada's request"}
         </Button>
         <Button variant="secondary" onClick={() => send("evil")} disabled={busy !== null}>
@@ -48,6 +62,32 @@ export function CompareClient() {
           {busy ? "Checking with Concordium…" : ""}
         </p>
       </div>
+
+      {(ada || evil) && (
+        <div className="mt-6 grid gap-3 md:grid-cols-2" aria-live="polite">
+          {ada && (
+            <Card className={`p-4 ${ada.status! < 400 ? "border-ok/30" : "border-bad/30"}`}>
+              <p className="text-base font-semibold">{ada.status! < 400 ? "Ada allowed" : "Ada refused"}</p>
+              <p className="mt-1 text-sm text-ink-2">
+                {ada.status! < 400
+                  ? "She signed with the key registered to her owner's account, so Countersign let her in."
+                  : `Countersign refused her: ${reasonTitle(ada.reason)}.`}{" "}
+                <span className="text-muted">HTTP {ada.status}</span>
+              </p>
+            </Card>
+          )}
+          {evil && (
+            <Card className={`p-4 ${evil.status! >= 400 ? "border-ok/30" : "border-bad/30"}`}>
+              <p className="text-base font-semibold">{evil.status! >= 400 ? "Copied badge refused" : "Copied badge let in"}</p>
+              <p className="mt-1 text-sm text-ink-2">
+                {evil.baseline?.verdict === "allowed" ? "The badge lookup alone accepted it. " : ""}
+                {evil.status! >= 400 ? `Countersign refused it: ${reasonTitle(evil.reason)}. The impostor named Ada's key but can't sign with it.` : "Countersign let it in."}{" "}
+                <span className="text-muted">HTTP {evil.status}</span>
+              </p>
+            </Card>
+          )}
+        </div>
+      )}
 
       <div className="mt-6 overflow-x-auto">
         <table className="w-full min-w-[640px] border-separate border-spacing-0 text-sm">

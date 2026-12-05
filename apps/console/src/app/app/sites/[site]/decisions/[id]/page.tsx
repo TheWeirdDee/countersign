@@ -61,6 +61,24 @@ export default async function DecisionPage({ params }: { params: Promise<{ site:
       </p>
 
       <p className="mt-5 max-w-3xl text-lg leading-relaxed">{plainSentence(d)}</p>
+      <dl className="mt-5 grid gap-3 md:grid-cols-3">
+        <Card className="p-4">
+          <dt className="text-xs text-muted">What happened</dt>
+          <dd className="mt-1 font-medium">
+            {d.httpStatus < 400 ? (d.action === "charge" ? "Allowed after payment" : "Allowed") : d.httpStatus === 402 ? "Asked to pay" : d.httpStatus === 429 ? "Slowed down (rate limit)" : "Refused"}{" "}
+            <span className="text-sm font-normal text-muted">HTTP {d.httpStatus}</span>
+          </dd>
+        </Card>
+        <Card className="p-4">
+          <dt className="text-xs text-muted">Why</dt>
+          <dd className="mt-1 font-medium">{d.reason === "ok" ? (d.owner ? "Signature valid and the owner is verified on Concordium" : "Passed the site default") : (reason?.title ?? d.reason)}</dd>
+        </Card>
+        <Card className="p-4">
+          <dt className="text-xs text-muted">Rule that applied</dt>
+          <dd className="mt-1 font-medium">{d.ruleName ?? (d.outcome === "invalid" ? "None: a check failed before rules ran" : "Site default")}</dd>
+        </Card>
+      </dl>
+      <p className="mt-6 text-xs uppercase tracking-wide text-muted">Protocol detail</p>
 
       <section aria-labelledby="checks" className="mt-8">
         <h2 id="checks" className="mb-2 text-lg font-semibold">

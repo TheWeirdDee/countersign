@@ -24,6 +24,39 @@ export default async function RecordPage({ params, searchParams }: { params: Pro
         title="Record"
         sub="Every decision is appended to a hash chain: each record's hash covers its contents and the previous hash. The chain head is anchored on Concordium testnet, so later edits are detectable."
       />
+      {(() => {
+        const latest = Number(s?.chain_seq ?? 0);
+        const anchored = anchors.filter((x) => x.status === "anchored").sort((x, y) => Number(y.to_seq) - Number(x.to_seq))[0];
+        const upTo = anchored ? Number(anchored.to_seq) : 0;
+        return (
+          <div className="mb-4 grid gap-4 md:grid-cols-3">
+            <Card className="p-4">
+              <p className="text-sm text-muted">Latest record</p>
+              <p className="mt-1 text-2xl font-semibold tabular">#{latest}</p>
+              <p className="mt-1 text-xs text-muted">Every decision so far, hash-chained in the database.</p>
+            </Card>
+            <Card className="p-4">
+              <p className="text-sm text-muted">Latest anchored on Concordium</p>
+              <p className="mt-1 text-2xl font-semibold tabular">{anchored ? `#1–#${upTo}` : "none yet"}</p>
+              {anchored?.tx_hash && (
+                <a className="mt-1 inline-block text-xs text-accent underline" href={explorerTx(anchored.tx_hash)} target="_blank" rel="noreferrer">
+                  receipt on CCDExplorer, {new Date(anchored.created_at).toISOString().slice(0, 16).replace("T", " ")} UTC
+                </a>
+              )}
+            </Card>
+            <Card className="p-4">
+              <p className="text-sm text-muted">Not yet anchored</p>
+              <p className="mt-1 text-2xl font-semibold tabular">{Math.max(0, latest - upTo)}</p>
+              <p className="mt-1 text-xs text-muted">Covered by the next daily anchor (03:00 UTC).</p>
+            </Card>
+            <p className="text-sm text-ink-2 md:col-span-3">
+              <strong className="font-medium text-ink">What this proves.</strong> Records up to the latest anchor can&rsquo;t be changed, removed or reordered without the
+              recomputed head disagreeing with the hash on Concordium. Newer records are chained but only tamper-evident against the database until the next anchor. The
+              anchor proves the record wasn&rsquo;t edited afterwards; it doesn&rsquo;t prove each decision was correct.
+            </p>
+          </div>
+        );
+      })()}
       <div className="grid gap-4 md:grid-cols-2">
         <Card className="p-4">
           <p className="text-sm text-muted">Chain head</p>

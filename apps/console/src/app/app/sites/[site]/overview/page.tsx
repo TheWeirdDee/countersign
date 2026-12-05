@@ -9,11 +9,16 @@ import { Card, Chip, Empty, LinkButton, Mono, PageTitle } from "@/components/ui"
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Overview" };
 
-function Tile({ label, value }: { label: string; value: React.ReactNode }) {
+function Tile({ label, value, href }: { label: string; value: React.ReactNode; href?: string }) {
   return (
     <Card className="p-4">
       <p className="text-sm text-muted">{label}</p>
       <p className="mt-1 text-2xl font-semibold tabular">{value}</p>
+      {href && (
+        <a className="mt-1 inline-block text-xs text-accent underline" href={href}>
+          See them<span className="sr-only">: {label}</span>
+        </a>
+      )}
     </Card>
   );
 }
@@ -34,7 +39,7 @@ export default async function OverviewPage({ params }: { params: Promise<{ site:
 
   return (
     <>
-      <PageTitle title="Overview" sub="The last 24 hours on this site.">
+      <PageTitle title="Overview" sub="The last 24 hours on this site (times in UTC). Amounts are test CCD on Concordium testnet; they have no monetary value.">
         {s.totalEver > 0 ? <Chip tone="ok">Receiving traffic</Chip> : <Chip tone="info">No traffic yet</Chip>}
       </PageTitle>
       {s.totalEver === 0 ? (
@@ -50,10 +55,10 @@ export default async function OverviewPage({ params }: { params: Promise<{ site:
       ) : (
         <>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <Tile label="Agent requests" value={s.requests} />
-            <Tile label="Verified owners" value={s.verifiedOwners} />
-            <Tile label="Charged today" value={charged.length ? charged.join(" · ") : "0"} />
-            <Tile label="Blocked" value={s.blocked} />
+            <Tile label="Agent requests, 24 h" value={s.requests} href={`/app/sites/${site}/traffic?since=1440`} />
+            <Tile label="Verified owners, 24 h" value={s.verifiedOwners} href={`/app/sites/${site}/owners`} />
+            <Tile label="Charged since 00:00 UTC (test)" value={charged.length ? charged.join(" · ") : "0"} href={`/app/sites/${site}/payments`} />
+            <Tile label="Refused or limited, 24 h" value={s.blocked} href={`/app/sites/${site}/traffic?since=1440`} />
           </div>
 
           <div className="mt-6 grid gap-6 lg:grid-cols-[2fr_1fr]">

@@ -111,16 +111,22 @@ export async function runScenario(scenario: Scenario, ipHash: string | null, onS
       const { runAdaPlanner } = await import("./ada-llm");
       await runAdaPlanner((goal || DEFAULT_GOAL).slice(0, 300), push);
     } else if (scenario === "ban") {
-      for (let n = 1; n <= 6; n++) push(await signedGet("bram", "/api/catalog", `Bram scrapes: request ${n} of 6`));
-      const sid = await siteId();
-      const owner = await ownerOf("bram");
-      await q(
-        "insert into bans (id, site_id, owner_account, reason, created_by) values ($1,$2,$3,$4,'demo') on conflict (site_id, owner_account) where lifted_at is null do nothing",
-        [uuidv7(), sid, owner, "Scraping too fast (Try it demo)"],
-      );
-      push(await signedGet("bram", "/api/catalog", "After the owner is blocked"));
-      push(await signedGet("ada", "/api/catalog", "Same owner, different agent"));
-      push(await signedGet("cleo", "/api/catalog", "Different owner, not blocked"));
+      // The demo site is shared by every visitor, so this scenario undoes its own block and rate-limit usage when it
+      // ends (the decisions stay in the record). Other visitors' runs during these few seconds may see the block.
+      try {
+        for (let n = 1; n <= 6; n++) push(await signedGet("bram", "/api/catalog", `Bram scrapes: request ${n} of 6`));
+        const sid = await siteId();
+        const owner = await ownerOf("bram");
+        await q(
+          "insert into bans (id, site_id, owner_account, reason, created_by) values ($1,$2,$3,$4,'demo') on conflict (site_id, owner_account) where lifted_at is null do nothing",
+          [uuidv7(), sid, owner, "Scraping too fast (Try it demo)"],
+        );
+        push(await signedGet("bram", "/api/catalog", "After the owner is blocked"));
+        push(await signedGet("ada", "/api/catalog", "Same owner, different agent"));
+        push(await signedGet("cleo", "/api/catalog", "Different owner, not blocked"));
+      } finally {
+        await resetDemo();
+      }
     }
     await q("update demo_runs set status = 'done', detail = $2, finished_at = now() where id = $1", [runId, JSON.stringify({ steps })]);
   } catch (e) {

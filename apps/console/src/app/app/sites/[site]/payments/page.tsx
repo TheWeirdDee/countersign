@@ -25,13 +25,13 @@ export default async function PaymentsPage({ params }: { params: Promise<{ site:
     <>
       <PageTitle
         title="Payments"
-        sub={<>x402 payments on Concordium testnet, paid to {s?.pay_to_account ? <a className="text-accent underline" href={explorerAccount(s.pay_to_account)} target="_blank" rel="noreferrer"><Mono>{shortAddr(s.pay_to_account)}</Mono></a> : "no account yet (set one in Settings)"}. Every settled payment links to its transaction.</>}
+        sub={<>x402 payments on Concordium testnet, paid to {s?.pay_to_account ? <a className="text-accent underline" href={explorerAccount(s.pay_to_account)} target="_blank" rel="noreferrer"><Mono>{shortAddr(s.pay_to_account)}</Mono></a> : "no account yet (set one in Settings)"}. Every settled payment links to its transaction. The agent pays the price from its registered agent wallet; the network fee is paid by the site&rsquo;s sponsor account (a sponsored transaction), not by the agent. Amounts are test CCD.</>}
       />
       {totals.length > 0 && (
         <div className="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {totals.map((t) => (
             <Card key={t.asset} className="p-4">
-              <p className="text-sm text-muted">{t.asset} today · last 7 days</p>
+              <p className="text-sm text-muted">{t.asset === "CCD" ? "Test CCD" : t.asset} since 00:00 UTC · last 7 days</p>
               <p className="mt-1 text-xl font-semibold tabular">{fromAtomicUnits(t.today, 6)} · {fromAtomicUnits(t.week, 6)}</p>
             </Card>
           ))}
@@ -44,7 +44,7 @@ export default async function PaymentsPage({ params }: { params: Promise<{ site:
           <table className="w-full min-w-[860px] text-sm">
             <thead className="text-left text-muted">
               <tr className="border-b border-line">
-                {["Time", "Amount", "Payer", "Wallet check", "Status", "Transaction", "Decision"].map((h) => <th key={h} scope="col" className="px-3 py-2 font-medium">{h}</th>)}
+                {["Time (UTC)", "Price paid by the agent", "Payer", "Wallet check", "Status", "Transaction", "Decision"].map((h) => <th key={h} scope="col" className="px-3 py-2 font-medium">{h}</th>)}
               </tr>
             </thead>
             <tbody>

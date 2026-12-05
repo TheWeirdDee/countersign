@@ -176,7 +176,7 @@ const FAQ: Array<[string, React.ReactNode]> = [
   ],
   [
     "Do sites learn who the owner is?",
-    "Sites see the owner's Concordium account address, never their name. Identity disclosure on Concordium needs a legal process. If a site needs an attribute, such as being over 18, the owner proves it with a zero-knowledge proof, and the site learns only yes or no.",
+    "Sites see the owner's Concordium account address, never their name. Identity disclosure on Concordium needs a legal process. If a site needs an attribute, such as being 18 or older, the owner proves it with a zero-knowledge proof, and the site learns only yes or no.",
   ],
   [
     "How do payments work?",
@@ -198,18 +198,18 @@ export default function Home() {
     <div className="overflow-x-clip">
       {/* Hero */}
       <section className="glow mx-auto max-w-6xl px-4 pt-20 text-center sm:px-6 md:pt-28">
-        <Eyebrow className="justify-center">Agent access control for websites and APIs</Eyebrow>
-        <Display as="h1" a="Let the right agents in." b="Know who answers for them." className="mx-auto mt-6 max-w-5xl text-[2.5rem] sm:text-6xl md:text-[4.25rem]" />
-        <p className="mx-auto mt-6 max-w-xl text-[15px] leading-relaxed text-ink-2">
-          Countersign checks the signature on every agent request, traces the key on Concordium to an identity-verified owner, and applies your rule: allow it, charge per
-          request, or block the owner and every agent they run.
+        <Eyebrow className="justify-center">For API and website operators</Eyebrow>
+        <Display as="h1" a="Let verified AI agents" b="use your API." className="mx-auto mt-6 max-w-5xl text-[2.5rem] sm:text-6xl md:text-[4.25rem]" />
+        <p className="mx-auto mt-6 max-w-2xl text-[15px] leading-relaxed text-ink-2">
+          A purchasing agent needs your stock API. A scraper can copy its public badge. Countersign checks that the caller controls the registered key, then lets you allow
+          the request, charge for it, or block every agent registered to the same owner account.
         </p>
         <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
-          <LinkButton href="/try">
-            Watch a live check <Arrow />
+          <LinkButton href="/compare">
+            Run the live demo <Arrow />
           </LinkButton>
-          <LinkButton href="/docs" variant="secondary">
-            Add it to your site <Arrow />
+          <LinkButton href="/docs#protect" variant="secondary">
+            Protect an API <Arrow />
           </LinkButton>
         </div>
         <div className="mt-10 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs text-muted">
@@ -226,7 +226,7 @@ export default function Home() {
             <HeroTrace />
           </Suspense>
         </Window>
-        <p className="mt-4 text-xs text-muted">Taken from the demo store&rsquo;s decision log on Concordium testnet. Nothing on this page is a mock-up of results.</p>
+        <p className="mt-4 text-xs text-muted">The two decisions above are read live from the demo store&rsquo;s decision log on Concordium testnet. Request excerpts further down this page are illustrative and shortened.</p>
       </section>
 
       <div className="mx-auto mt-16 flex max-w-6xl items-center justify-between border-b border-line-2 px-4 pb-4 text-xs text-muted sm:px-6">
@@ -292,7 +292,7 @@ export default function Home() {
       <section className="mx-auto max-w-6xl px-4 pt-32 sm:px-6">
         <Eyebrow>Step two · Concordium names the owner</Eyebrow>
         <div className="mt-5 grid items-end gap-6 md:grid-cols-[1.4fr_1fr]">
-          <Display a="One owner." b="Every agent they run." className="text-4xl md:text-6xl" />
+          <Display a="One owner." b="Every agent bound to them." className="text-4xl md:text-6xl" />
           <p className="text-[15px] leading-relaxed text-ink-2 md:pb-2">
             The key is bound to an identity-verified Concordium account (CIS-8), and the agent is registered to the same account (CIS-8004). Your rules act on that person, not on one bot or one IP.
           </p>
@@ -311,8 +311,8 @@ export default function Home() {
         <div className="mt-8 grid gap-6 text-sm md:grid-cols-3">
           {[
             ["Allow by owner.", "Verified owners get in. Unsigned traffic follows your default."],
-            ["Limit the person.", "Rate limits count every agent an owner runs, together."],
-            ["Block for good.", "A ban costs the owner a new account; evading it again costs a new identity."],
+            ["Limit the owner.", "Rate limits count every agent registered to the owner's account, together."],
+            ["Block the owner account.", "A ban refuses every agent bound to that account. To come back, the owner needs a new account; evading again needs a new identity."],
           ].map(([t, d]) => (
             <div key={t} className="border-t border-line pt-4">
               <p className="font-medium text-ink">{t}</p>
@@ -487,8 +487,8 @@ await f("${STORE_URL}/api/stock?sku=NW-1001");`}
         <Display a="Stop blocking every agent." b="Allow the ones someone answers for." className="mx-auto mt-6 max-w-5xl text-4xl md:text-[3.5rem]" />
         <p className="mx-auto mt-5 max-w-md text-[15px] text-ink-2">Run the four scenarios yourself, live on Concordium testnet.</p>
         <div className="mt-8 flex flex-wrap justify-center gap-3">
-          <LinkButton href="/try">
-            Watch a live check <Arrow />
+          <LinkButton href="/compare">
+            Run the live demo <Arrow />
           </LinkButton>
           <LinkButton href={REPO_URL} variant="secondary">
             Read the source <Arrow />

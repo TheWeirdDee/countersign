@@ -44,7 +44,19 @@ export default async function TrafficPage({ params, searchParams }: { params: Pr
 
   return (
     <>
-      <PageTitle title="Traffic" sub="Every request Countersign checked on this site, newest first. Select a time for the full trace." />
+      <PageTitle
+        title="Traffic"
+        sub={
+          <>
+            Every request Countersign checked on this site, newest first. Use <em>View decision</em> for what happened, why, and the full trace.{" "}
+            {a.site.is_demo && (
+              <>
+                Want fresh rows? <a className="text-accent underline" href="/try">Run a scenario</a> and they appear here within seconds.
+              </>
+            )}
+          </>
+        }
+      />
       <form className="mb-4 flex flex-wrap items-end gap-3" method="get">
         <Select name="outcome" label="Outcome" options={OUTCOMES} value={sp.outcome} />
         <Select name="action" label="Action" options={ACTIONS} value={sp.action} />

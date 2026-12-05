@@ -39,7 +39,14 @@ export default async function SettingsPage({ params }: { params: Promise<{ site:
           <Row k="Network">Concordium testnet</Row>
         </dl>
       </Card>
-      {!a.canEdit && <p className="mt-4 text-sm text-muted">Settings are read-only here. Site owners change them with the CLI or API.</p>}
+      {!a.canEdit && (
+        <p className="mt-4 text-sm text-muted">
+          Settings are read-only here. Sites and their API keys are created by the operator of a Countersign deployment with <Mono>pnpm site create</Mono> and{" "}
+          <Mono>pnpm site key</Mono> (revoke with <Mono>pnpm site revoke</Mono>); see{" "}
+          <a className="text-accent underline" href="/docs#protect">Protect an API</a> and the{" "}
+          <a className="text-accent underline" href="https://github.com/TheWeirdDee/countersign/blob/main/docs/quickstart-site.md">site quickstart</a>.
+        </p>
+      )}
     </>
   );
 }

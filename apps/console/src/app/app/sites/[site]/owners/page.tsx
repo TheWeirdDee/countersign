@@ -17,9 +17,9 @@ export default async function OwnersPage({ params }: { params: Promise<{ site: s
   for (const c of charged) paid.set(c.owner_account, [...(paid.get(c.owner_account) ?? []), `${fromAtomicUnits(c.total_atomic, 6)} ${c.asset}`]);
   return (
     <>
-      <PageTitle title="Owners" sub="The verified Concordium accounts behind the agents that called this site. Names are never shown; only account addresses." />
+      <PageTitle title="Owners" sub="The verified Concordium accounts behind the agents that called this site, with the agents registered to each. People's names are never shown; only account addresses. Blocking an owner refuses every agent bound to that account." />
       {owners.length === 0 ? (
-        <Empty>No verified owners yet.</Empty>
+        <Empty>No verified owners yet. A signed request from a registered agent adds its owner here.</Empty>
       ) : (
         <Card className="overflow-x-auto">
           <table className="w-full min-w-[720px] text-sm">
@@ -34,7 +34,7 @@ export default async function OwnersPage({ params }: { params: Promise<{ site: s
               {owners.map((o) => (
                 <tr key={o.owner_account} className="border-b border-line-2 last:border-b-0">
                   <td className="px-3 py-2"><a className="text-accent hover:underline" href={`/app/sites/${site}/owners/${o.owner_account}`}><Mono>{o.owner_account}</Mono></a></td>
-                  <td className="px-3 py-2 tabular">{o.agents}</td>
+                  <td className="px-3 py-2">{o.agent_names || <span className="tabular">{o.agents}</span>}</td>
                   <td className="px-3 py-2 tabular">{o.requests_24h}</td>
                   <td className="px-3 py-2 tabular">{paid.get(o.owner_account)?.join(" · ") ?? "—"}</td>
                   <td className="px-3 py-2 tabular whitespace-nowrap">{new Date(o.last_seen).toISOString().replace("T", " ").slice(0, 16)}</td>

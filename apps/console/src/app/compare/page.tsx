@@ -25,6 +25,10 @@ export default function ComparePage() {
             registered agent references that key, and the badge is valid.
           </p>
         </div>
+        <p className="text-ink-2 md:col-span-2">
+          <strong className="font-medium text-ink">Two separate questions.</strong> A valid badge says the agent is registered. It doesn&rsquo;t say the caller <em>is</em> that
+          agent. Only a signature made with the registered key proves that, and a copied badge can&rsquo;t produce one.
+        </p>
       </Card>
       <CompareClient />
     </div>

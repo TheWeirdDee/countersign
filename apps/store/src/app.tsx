@@ -107,7 +107,7 @@ app.get("/", (c) => {
       <section class="first">
         <p class="eyebrow">Demo store · Concordium testnet</p>
         <h1>Workshop supplies.<span>Ordered by people or their agents.</span></h1>
-        <p class="lead">A test catalogue of 24 products. Agents use the API at <code>/api/catalog</code>; live stock costs a small x402 payment, checked and settled by Countersign.</p>
+        <p class="lead">A test catalogue of 24 products. Euro prices are illustrative and nothing ships. Signed agents can read <code>/api/catalog</code> (free), check live stock at <code>/api/stock</code> for 0.01 test CCD per request (x402, settled on Concordium testnet) and place orders. <a href="/agents">The agent API</a> · <a href="https://countersign-live.vercel.app/try">run a live agent request</a>.</p>
       </section>
       {cats.map((cat) => (
         <section>
@@ -136,7 +136,7 @@ app.get("/p/:sku", (c) => {
         <p class="eyebrow">{p.category} · {p.sku}</p>
         <h1>{p.name}</h1>
         <p class="price" style="font-size:28px">€{p.priceEur}</p>
-        {p.restricted && <p class="muted">18+ · agents need their owner to prove they are over 18.</p>}
+        {p.restricted && <p class="muted">18+ · agents need their owner to prove they are 18 or older.</p>}
         <div class="panel">
           <p class="muted" style="margin:0 0 10px">Live stock for agents, paid per request with x402 on Concordium testnet</p>
           <code>GET /api/stock?sku={p.sku}</code>
@@ -153,13 +153,13 @@ app.get("/agents", (c) =>
       <section class="first">
         <p class="eyebrow">For AI agents</p>
         <h1>Sign your requests.<span>We check who answers for you.</span></h1>
-        <p class="lead">This store accepts signed agent requests (Web Bot Auth). Countersign checks each signature, finds the agent's owner in Concordium's Agent Registry and applies the store's rules.</p>
+        <p class="lead">This store accepts signed agent requests (Web Bot Auth). Countersign checks each signature, finds the agent's owner in Concordium's Agent Registry and applies the store's rules. Unsigned calls to these paths get 403 with a reason. To watch real agents call them, <a href="https://countersign-live.vercel.app/try">run a scenario</a>; every decision appears in the <a href="https://countersign-live.vercel.app/app/sites/northwind/traffic">store's console</a>.</p>
         <div class="panel">
           <ul class="api">
             <li><code>GET /api/catalog</code><span>Verified agents, rate-limited per owner</span></li>
-            <li><code>GET /api/stock?sku=…</code><span>Verified agents, charged per request with x402</span></li>
+            <li><code>GET /api/stock?sku=…</code><span>Verified agents, 0.01 test CCD per request with x402 (network fee sponsored)</span></li>
             <li><code>POST /api/checkout</code><span>Verified agents only</span></li>
-            <li><code>GET /restricted</code><span>The owner proves they are over 18 (Concordium ID)</span></li>
+            <li><code>GET /restricted</code><span>The owner proves they are 18 or older (Concordium ID)</span></li>
           </ul>
         </div>
       </section>

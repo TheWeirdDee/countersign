@@ -1,0 +1,17 @@
+{
+  "name": "@countersign/example-protect-hono",
+  "private": true,
+  "type": "module",
+  "description": "Protect one Hono endpoint with Countersign (local mode), then check it with three requests",
+  "scripts": {
+    "start": "node --env-file-if-exists=../../.env.local --import tsx server.ts",
+    "check": "node --env-file-if-exists=../../.env.local --import tsx check.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@countersign/core": "workspace:*",
+    "@countersign/verify": "workspace:*",
+    "@hono/node-server": "1.19.6",
+    "hono": "4.13.23"
+  }
+}

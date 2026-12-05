@@ -15,6 +15,20 @@ export default async function OwnerPage() {
     return (
       <div className="mx-auto max-w-3xl px-4 py-12 sm:px-6 md:py-16">
         <PageTitle eyebrow="For agent owners" title="Your agents" sub="Sign in with the Concordium account that owns your agents. You'll see every agent registered to it, where sites refused them and why, and you can add a new agent from this page." />
+        <Card className="mb-4 p-6 text-sm text-ink-2">
+          <h2 className="font-semibold text-ink">Before you sign in</h2>
+          <ol className="mt-2 list-decimal space-y-1 pl-5">
+            <li>
+              Install the{" "}
+              <a className="text-accent underline" href="https://chromewebstore.google.com/detail/concordium-wallet/mnnkpffndmickbiakofclnpoiajlegmg" target="_blank" rel="noreferrer">
+                Concordium Browser Wallet
+              </a>{" "}
+              (Chrome, Brave or Edge on a computer).
+            </li>
+            <li>In the wallet, switch the network to <strong className="text-ink">Testnet</strong>.</li>
+            <li>Create a testnet account with an identity (the wallet guides you; a test identity provider is fine), and request test CCD from the wallet&rsquo;s faucet.</li>
+          </ol>
+        </Card>
         <Card className="p-6">
           <OwnerSignIn />
           <p className="mt-4 text-xs text-muted">Testnet only. Signing in signs a one-time message with your wallet; it isn&rsquo;t a transaction and shares nothing but your account address.</p>

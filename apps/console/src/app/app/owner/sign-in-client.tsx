@@ -3,6 +3,17 @@ import { useState } from "react";
 import { Button } from "@/components/ui";
 import { connectAccount, getWallet } from "./wallet";
 
+/** Turn wallet and server errors into a next step. */
+function explain(e: unknown): string {
+  const m = ((e as Error)?.message ?? String(e ?? "")).trim();
+  if (/isn't installed|not installed|detect/i.test(m)) return "No Concordium Browser Wallet found. Install it (link above), reload this page, and try again.";
+  if (/reject|denied|cancel|closed/i.test(m) || !m) return "The wallet request was declined. Press the button again and approve it in the wallet.";
+  if (/doesn't match this account/i.test(m)) return "The signature didn't match the account. Check that the wallet is on Testnet and that you approved with the account you selected.";
+  if (/not found|NOT_FOUND|account info|getAccountInfo/i.test(m)) return "That account wasn't found on Concordium testnet. Switch the wallet to Testnet, pick a testnet account, and try again.";
+  if (/expired/i.test(m)) return "The sign-in request expired. Press the button again.";
+  return m;
+}
+
 export function OwnerSignIn() {
   const [msg, setMsg] = useState("");
   const [err, setErr] = useState("");
@@ -23,7 +34,7 @@ export function OwnerSignIn() {
       if (!r.ok) throw new Error(j.error ?? `Sign-in failed (${r.status}).`);
       window.location.reload();
     } catch (e) {
-      setErr((e as Error).message || "The wallet request was cancelled.");
+      setErr(explain(e));
       setMsg("");
     } finally {
       setBusy(false);

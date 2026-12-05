@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Card, PageTitle } from "@/components/ui";
 import { CONSOLE_URL, REPO_URL } from "@/lib/site-url";
 
-export const metadata: Metadata = { title: "Add Countersign to your site", description: "Install Countersign in a Hono, Express or Next.js app, a Cloudflare Worker, or call it remotely." };
+export const metadata: Metadata = { title: "Docs", description: "Protect an API with Countersign, set up an agent, or run the demo locally. Hono, Express, Next.js, Cloudflare Worker and remote mode." };
 
 function Code({ title, children }: { title: string; children: string }) {
   return (
@@ -16,6 +16,9 @@ function Code({ title, children }: { title: string; children: string }) {
 }
 
 const TOC = [
+  ["protect", "Start: protect an API"],
+  ["agent-start", "Start: set up an agent"],
+  ["local", "Start: run the demo locally"],
   ["how", "How a check works"],
   ["node", "Node: Hono, Express, Next.js"],
   ["remote", "Remote mode and Cloudflare Workers"],
@@ -27,7 +30,19 @@ const TOC = [
 export default function DocsPage() {
   return (
     <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 md:py-16">
-      <PageTitle eyebrow="Docs" title="Add Countersign to your site" sub="Countersign runs as middleware in front of the routes you choose. Everything here runs on Concordium testnet." />
+      <PageTitle eyebrow="Docs" title="Get started" sub="Pick where you're starting from. Everything here runs on Concordium testnet, from a clone of the repository: the packages aren't on npm yet." />
+      <div className="mb-10 grid gap-3 md:grid-cols-3">
+        {[
+          ["#protect", "Protect an API", "You run an API and want verified agents in, with your rules. About 10 minutes."],
+          ["#agent-start", "Set up an agent", "You build an agent and want sites to let it in, and to pay where they charge."],
+          ["#local", "Run the demo locally", "You want the whole system on your machine: store, console, agents."],
+        ].map(([h, t, d]) => (
+          <a key={h} href={h} className="panel block p-4 hover:border-accent/50">
+            <p className="font-semibold text-ink">{t} →</p>
+            <p className="mt-1 text-sm text-muted">{d}</p>
+          </a>
+        ))}
+      </div>
       <div className="grid gap-8 lg:grid-cols-[14rem_1fr]">
         <nav aria-label="On this page" className="text-sm lg:sticky lg:top-4 lg:self-start">
           <ul className="space-y-1">
@@ -41,20 +56,100 @@ export default function DocsPage() {
           </ul>
         </nav>
         <div className="max-w-3xl space-y-10">
+          <section id="protect" aria-labelledby="protect-h" className="scroll-mt-20">
+            <h2 id="protect-h" className="text-xl font-semibold">Protect an API</h2>
+            <p className="mt-2 text-ink-2">
+              <strong className="font-medium text-ink">You need:</strong> Node 22, pnpm 11, and a Postgres 16 database (Neon&rsquo;s free plan works). For the last step, a registered
+              agent of your own (<a className="text-accent underline" href="#agent-start">set one up</a>); the first two checks work without one.
+            </p>
+            <p className="mt-2 text-ink-2">
+              <strong className="font-medium text-ink">How sites are created today:</strong> there is no self-serve sign-up. You run Countersign against your own database and create
+              the site and its API keys with <code>pnpm site</code>. The console at this address is a read-only demo of the Northwind store.
+            </p>
+            <Code title="1. Clone, configure, create your site">{`
+git clone ${REPO_URL} && cd countersign
+pnpm install --frozen-lockfile
+cp .env.example .env.local        # set DATABASE_URL
+pnpm migrate
+pnpm site create my-api --name "My API" --host localhost
+`}</Code>
+            <Code title="2. Protect one endpoint (examples/protect-hono/server.ts)">{`
+import { serve } from "@hono/node-server";
+import { Hono } from "hono";
+import { countersign } from "@countersign/verify/hono";
+import { localCountersign } from "@countersign/verify/local";
+
+const app = new Hono();
+app.use("/api/*", countersign(localCountersign("my-api")));
+app.get("/api/hello", (c) => c.json({ owner: c.get("countersign").owner?.account }));
+serve({ fetch: app.fetch, port: 8787 });
+`}</Code>
+            <Code title="3. Run it, then send three requests">{`
+cd examples/protect-hono
+pnpm start          # terminal 1
+pnpm check          # terminal 2
+`}</Code>
+            <Code title="Expected output">{`
+1. Unsigned request                          → 403  unsigned: Signed request required
+2. Copied identity (Ada's key, wrong signer) → 403  bad_signature: Signature doesn't verify
+3. Your registered agent: skipped. Set AGENT_JWK_FILE and SIGNATURE_AGENT.
+# with AGENT_JWK_FILE and SIGNATURE_AGENT set for your agent:
+3. Your registered agent                     → 200  owner 3i86D8Zw8G2NXeMPgXKen7LTf71g16TK1mW8zkVkpkd2j1s6he
+`}</Code>
+            <p className="mt-3 text-ink-2">
+              Request 2 names a real agent&rsquo;s public key but signs with another key; its badge is valid, so a badge lookup alone would let it in. Troubleshooting, and what
+              each line means:{" "}
+              <a className="text-accent underline" href={`${REPO_URL}/tree/main/examples/protect-hono#when-something-fails`}>examples/protect-hono</a>. Next: add{" "}
+              <a className="text-accent underline" href="#rules">rules</a>, or use <a className="text-accent underline" href="#remote">remote mode</a> with a key from{" "}
+              <code>pnpm site key my-api</code> (revoke with <code>pnpm site revoke &lt;prefix&gt;</code>).
+            </p>
+          </section>
+
+          <section id="agent-start" aria-labelledby="agent-start-h" className="scroll-mt-20">
+            <h2 id="agent-start-h" className="text-xl font-semibold">Set up an agent</h2>
+            <p className="mt-2 text-ink-2">
+              You need a Concordium testnet account with a verified identity in the{" "}
+              <a className="text-accent underline" href="https://docs.concordium.com/en/mainnet/docs/browser-wallet/setup-browser-wallet.html">Browser Wallet</a> (switch it to testnet;
+              test CCD comes from the wallet&rsquo;s faucet), and an https host for two small files.
+            </p>
+            <ul className="mt-2 list-disc space-y-1 pl-5 text-ink-2">
+              <li>
+                <strong className="font-medium text-ink">In the browser:</strong> <a className="text-accent underline" href="/app/owner">Your agents</a> creates the key on your device
+                and your wallet submits each step.
+              </li>
+              <li>
+                <strong className="font-medium text-ink">From the command line:</strong> <a className="text-accent underline" href="#agents">the CLI below</a>, or the step-by-step{" "}
+                <a className="text-accent underline" href="/app/agents">Set up your agent</a> page.
+              </li>
+            </ul>
+          </section>
+
+          <section id="local" aria-labelledby="local-h" className="scroll-mt-20">
+            <h2 id="local-h" className="text-xl font-semibold">Run the demo locally</h2>
+            <p className="mt-2 text-ink-2">
+              The full system (store, console, agent host, facilitator) needs more than the example above: funded testnet accounts for paying agents and a sponsor, and the demo
+              agents&rsquo; keys. The README lists every variable:{" "}
+              <a className="text-accent underline" href={`${REPO_URL}#run-it-locally`}>Run it locally</a>. To look around without running anything, use{" "}
+              <a className="text-accent underline" href="/compare">Compare</a> and <a className="text-accent underline" href="/try">Try it</a>.
+            </p>
+          </section>
+
+          <h2 className="border-t border-line pt-8 text-sm font-medium uppercase tracking-wide text-muted">Reference</h2>
+
           <section id="how" aria-labelledby="how-h">
             <h2 id="how-h" className="text-xl font-semibold">How a check works</h2>
             <ol className="mt-3 list-decimal space-y-1 pl-5 text-ink-2">
               <li>The agent signs the request with Web Bot Auth (HTTP Message Signatures, ed25519) and names its key directory in <code>Signature-Agent</code>.</li>
               <li>Countersign fetches the directory, checks the directory&rsquo;s own signature, and verifies the request signature, freshness and nonce.</li>
               <li>On Concordium: the key is bound to an account (CIS-8), the account holds a verified identity, an Agent Registry entry (CIS-8004) references the key, the Agent Card hash matches, and the badge is valid.</li>
-              <li>Your rules decide: allow, charge with x402, rate-limit the owner, require an owner proof, or block. Blocking an owner refuses every agent they run.</li>
+              <li>Your rules decide: allow, charge with x402, rate-limit the owner, require an owner proof, or block. Blocking an owner refuses every agent bound to that owner's account.</li>
               <li>The decision is appended to a hash chain whose head is anchored on Concordium.</li>
             </ol>
           </section>
 
           <section id="node" aria-labelledby="node-h">
             <h2 id="node-h" className="text-xl font-semibold">Node: Hono, Express, Next.js</h2>
-            <p className="mt-2 text-ink-2">Local mode runs the whole check in your process and keeps decisions in Postgres. Set <code>DATABASE_URL</code>, apply the migrations, and create your site with the seed script or the API.</p>
+            <p className="mt-2 text-ink-2">Local mode runs the whole check in your process and keeps decisions in Postgres. Set <code>DATABASE_URL</code>, run <code>pnpm migrate</code>, and create your site with <code>pnpm site create</code>.</p>
             <Code title="Hono">{`
 import { countersign } from "@countersign/verify/hono";
 import { localCountersign } from "@countersign/verify/local";
@@ -64,12 +159,19 @@ app.use("/api/*", countersign(cs));
 app.get("/api/data", (c) => c.json({ owner: c.get("countersign").owner?.account }));
 `}</Code>
             <Code title="Express">{`
+import express from "express";
 import { countersignExpress } from "@countersign/verify/express";
+import { localCountersign } from "@countersign/verify/local";
+
+const app = express();
+app.use(express.raw({ type: "*/*" })); // exact body bytes are bound by Content-Digest
 app.use("/api", countersignExpress(localCountersign("my-site")));
 // req.countersign is the decision
 `}</Code>
-            <Code title="Next.js route handler">{`
+            <Code title="Next.js route handler (Node runtime)">{`
 import { withCountersign } from "@countersign/verify/next";
+import { localCountersign } from "@countersign/verify/local";
+
 export const GET = withCountersign(localCountersign("my-site"), async (req, { countersign }) =>
   Response.json({ agent: countersign.agent?.name }));
 `}</Code>
@@ -79,7 +181,8 @@ export const GET = withCountersign(localCountersign("my-site"), async (req, { co
             <h2 id="remote-h" className="text-xl font-semibold">Remote mode and Cloudflare Workers</h2>
             <p className="mt-2 text-ink-2">
               No database on your side: each request&rsquo;s method, URL, headers and body go to <code>{CONSOLE_URL}/api/v1/verify</code> with your site API key, and the answer says
-              pass or respond. Requests with a body must forward the exact bytes; they are bound by <code>Content-Digest</code>.
+              pass or respond. Requests with a body must forward the exact bytes; they are bound by <code>Content-Digest</code>. Get a key with <code>pnpm site key &lt;slug&gt;</code>.
+              If the verify API can&rsquo;t be reached, the request is refused (fail closed).
             </p>
             <Code title="Cloudflare Worker">{`
 import { remoteCountersign } from "@countersign/verify/remote";

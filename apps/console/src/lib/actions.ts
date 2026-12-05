@@ -105,7 +105,7 @@ export async function banOwner(slug: string, _prev: FormState, form: FormData): 
       [uuidv7(), a.site.id, owner, reason, a.user!.username],
     );
     revalidatePath(`/app/sites/${slug}/bans`);
-    return { ok: "Owner blocked. Every agent they run is refused from the next request." };
+    return { ok: "Owner blocked. Every agent bound to this account is refused from the next request." };
   } catch (e) {
     return { error: (e as Error).message };
   }
