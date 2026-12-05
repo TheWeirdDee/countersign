@@ -1,1 +1,91 @@
-{}
+{
+  "measuredAt": "2026-12-05T09:11:57.027Z",
+  "network": "Concordium testnet",
+  "store": "https://northwind-countersign.vercel.app",
+  "impostor": {
+    "refused": 30,
+    "attempts": 30
+  },
+  "valid": {
+    "wronglyRefused": 0,
+    "total": 30
+  },
+  "warmP50Ms": 11,
+  "warmP95Ms": 14,
+  "firstCheckMs": [
+    1795,
+    1333,
+    1263
+  ],
+  "impostorByVariant": [
+    {
+      "variant": "Copies Ada's badge, directory URL and key id; signs with its own key",
+      "refused": 5,
+      "attempts": 5,
+      "reasons": [
+        "bad_signature"
+      ]
+    },
+    {
+      "variant": "Signs with its own, unregistered key and directory; presents Ada's badge",
+      "refused": 5,
+      "attempts": 5,
+      "reasons": [
+        "unbound_key"
+      ]
+    },
+    {
+      "variant": "Presents Ada's badge with no signature",
+      "refused": 5,
+      "attempts": 5,
+      "reasons": [
+        "unsigned"
+      ]
+    },
+    {
+      "variant": "Replays a request Ada really signed",
+      "refused": 5,
+      "attempts": 5,
+      "reasons": [
+        "replayed"
+      ]
+    },
+    {
+      "variant": "Reuses Ada's signature on a different URL",
+      "refused": 5,
+      "attempts": 5,
+      "reasons": [
+        "bad_signature"
+      ]
+    },
+    {
+      "variant": "Sends an expired signature of Ada's",
+      "refused": 5,
+      "attempts": 5,
+      "reasons": [
+        "expired"
+      ]
+    }
+  ],
+  "payments": {
+    "paid": {
+      "status": 200,
+      "tx": "b5f955552dee9ceb9bb50297303aa0ccd9185e6fa62aa6cf0de2be1dd785e869",
+      "roundTripMs": 6938
+    },
+    "duplicate": {
+      "status": 200,
+      "sameTransaction": true,
+      "tx": "b5f955552dee9ceb9bb50297303aa0ccd9185e6fa62aa6cf0de2be1dd785e869"
+    },
+    "wrongWallet": {
+      "status": 402,
+      "reason": "payer_not_agent_wallet"
+    },
+    "spendCap": {
+      "status": 402,
+      "refusedBeforePaying": true,
+      "detail": "price 0.01 CCD exceeds maxPerRequest 0.001"
+    }
+  }
+}

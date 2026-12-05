@@ -1,0 +1,32 @@
+# Results
+
+Measured 2026-12-05T09:11:57.027Z against the live demo store (https://northwind-countersign.vercel.app) on Concordium testnet with `apps/console/scripts/measure.ts`. Every number below comes from real signed requests; the script is in the repository and can be re-run.
+
+| Measure | Result |
+|---|---|
+| Impostor requests refused | **30 of 30** |
+| Valid agents wrongly refused | **0 of 30** (Ada, Bram, Cleo × 10) |
+| Check time, warm cache (server-side, median / p95) | **11 ms / 14 ms** |
+| First check per agent (cold resolution on Concordium) | 1795, 1333, 1263 ms |
+
+## Impostor attempts
+
+| Attempt | Refused | Reason codes |
+|---|---|---|
+| Copies Ada's badge, directory URL and key id; signs with its own key | 5/5 | `bad_signature` |
+| Signs with its own, unregistered key and directory; presents Ada's badge | 5/5 | `unbound_key` |
+| Presents Ada's badge with no signature | 5/5 | `unsigned` |
+| Replays a request Ada really signed | 5/5 | `replayed` |
+| Reuses Ada's signature on a different URL | 5/5 | `bad_signature` |
+| Sends an expired signature of Ada's | 5/5 | `expired` |
+
+## Payments (x402 on Concordium testnet)
+
+| Path | Result |
+|---|---|
+| Pay per request (402 → pay → settle → 200) | HTTP 200, [transaction](https://ccdexplorer.io/testnet/transaction/b5f955552dee9ceb9bb50297303aa0ccd9185e6fa62aa6cf0de2be1dd785e869), 6938 ms round trip |
+| Same payment sent twice | HTTP 200; served from the first settlement, no second transfer |
+| Payment from an account other than the agent's registered wallet | HTTP 402 `payer_not_agent_wallet`, nothing settled |
+| Price above the agent's per-request cap | refused by the agent before any payment was signed (price 0.01 CCD exceeds maxPerRequest 0.001) |
+
+Check time is Countersign's own processing time recorded in each decision (signature, key directory, Concordium lookups from cache, policy, hash-chain append), not network round trip.
