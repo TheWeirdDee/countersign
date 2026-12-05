@@ -1,5 +1,5 @@
 import { sha256Hex, TESTNET } from "@countersign/core";
-import { currentOwner, registry } from "@/lib/owner";
+import { currentOwner, fetchUntrusted, registry } from "@/lib/owner";
 
 export const dynamic = "force-dynamic";
 
@@ -95,7 +95,7 @@ export async function POST(req: Request) {
         let card: { served: boolean; sha256?: string; matches?: boolean } | null = null;
         if (agent?.agent_uri) {
           try {
-            const body = await (await fetch(agent.agent_uri, { signal: AbortSignal.timeout(5000), cache: "no-store" })).text();
+            const { text: body } = await fetchUntrusted(String(agent.agent_uri));
             const sha = await sha256Hex(body);
             card = { served: true, sha256: sha, matches: sha === String(agent.metadata_hash_hex ?? "").toLowerCase() };
           } catch {
@@ -171,7 +171,8 @@ export async function POST(req: Request) {
         if (!cardUrl || !HEX64.test(sha) || !/^\d+$/.test(String(j.tokenId ?? ""))) return bad("tokenId, cardUrl and sha256 are required.");
         const current = await tool("agent_of", { token_id: String(j.tokenId) });
         if (current?.owner_account !== owner) return bad("This agent belongs to another account.", 403);
-        const served = await sha256Hex(await (await fetch(cardUrl, { signal: AbortSignal.timeout(5000), cache: "no-store" })).text()).catch(() => null);
+        const fetched = await fetchUntrusted(cardUrl).catch(() => null);
+        const served = fetched && fetched.status === 200 ? await sha256Hex(fetched.text) : null;
         if (served !== sha) return bad(`The card at ${cardUrl} doesn't match yet. Publish the exact bytes, then try again.`, 409);
         const built = await tool("build_set_agent_uri", { sender: owner, token_id: String(j.tokenId), agent_uri: cardUrl, metadata_hash_hex: sha });
         return Response.json({ tx: await forWallet(built) });

@@ -3,6 +3,7 @@ import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
 import { q } from "@countersign/db";
 import { McpClient, TESTNET } from "@countersign/core";
+import { nodeSafeFetch } from "@countersign/verify/node";
 
 /**
  * Agent-owner sessions. The owner proves control of a Concordium account by signing a one-time message with the
@@ -85,6 +86,12 @@ export async function signOut() {
   (await cookies()).delete(COOKIE);
 }
 
+/** Fetch a URL an owner or the chain gave us: https only, no redirects, no private addresses, 64 KB, 5 s. */
+export async function fetchUntrusted(url: string): Promise<{ status: number; text: string }> {
+  const r = await nodeSafeFetch(url, { maxBytes: 64 * 1024, timeoutMs: 5000, accept: "application/json" });
+  return { status: r.status, text: new TextDecoder().decode(r.body) };
+}
+
 /* ---------- registry reads for the owner's view ---------- */
 
 let mcp: McpClient | undefined;
@@ -123,7 +130,7 @@ export async function ownerAgents(account: string): Promise<{ agents: OwnerAgent
       let name: string | null = null;
       if (a.agent_uri) {
         try {
-          name = ((await (await fetch(a.agent_uri, { signal: AbortSignal.timeout(4000) })).json()) as { name?: string }).name ?? null;
+          name = (JSON.parse((await fetchUntrusted(String(a.agent_uri))).text) as { name?: string }).name ?? null;
         } catch {}
       }
       return {
