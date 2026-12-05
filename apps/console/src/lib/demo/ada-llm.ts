@@ -55,14 +55,28 @@ export function llmConfigured() {
   return !!(process.env.LLM_BASE_URL && process.env.LLM_API_KEY && process.env.LLM_MODEL);
 }
 
-async function chat(messages: ChatMessage[]) {
+async function chat(messages: ChatMessage[]): Promise<ChatMessage> {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await chatOnce(messages);
+    } catch (e) {
+      // Groq answers 400 "tool_use_failed" when the model emits a malformed tool call; a retry usually succeeds.
+      if (attempt >= 2 || !/tool_use_failed|failed to call|HTTP 5\d\d/i.test((e as Error).message)) throw e;
+    }
+  }
+}
+
+async function chatOnce(messages: ChatMessage[]): Promise<ChatMessage> {
   const res = await fetch(`${process.env.LLM_BASE_URL!.replace(/\/$/, "")}/chat/completions`, {
     method: "POST",
     headers: { authorization: `Bearer ${process.env.LLM_API_KEY}`, "content-type": "application/json" },
     body: JSON.stringify({ model: process.env.LLM_MODEL, messages, tools: TOOLS, tool_choice: "required", temperature: 0.2, max_tokens: 1200 }),
     signal: AbortSignal.timeout(30_000),
   });
-  if (!res.ok) throw new Error(`Ada's model didn't answer (HTTP ${res.status})`);
+  if (!res.ok) {
+    const err = (await res.json().catch(() => ({}))) as { error?: { message?: string; code?: string } };
+    throw new Error(`Ada's model didn't answer (HTTP ${res.status}${err.error?.code ? `, ${err.error.code}` : ""}${err.error?.message ? `: ${err.error.message.slice(0, 160)}` : ""})`);
+  }
   const j = (await res.json()) as { choices: Array<{ message: ChatMessage }> };
   return j.choices[0]!.message;
 }
@@ -83,8 +97,16 @@ export async function runAdaPlanner(goal: string, onStep: (s: StepResult) => voi
   let lastPayment: StepResult["payment"];
   let paid = 0;
 
+  let ordered = false;
   for (let turn = 0; turn < MAX_TURNS; turn++) {
-    const msg = await chat(messages);
+    let msg: ChatMessage;
+    try {
+      msg = await chat(messages);
+    } catch (e) {
+      if (!ordered) throw e;
+      push({ agent: "Ada", label: "Ada: order placed (the model's closing summary didn't arrive).", request: "—", status: null, ms: 0 });
+      return steps;
+    }
     messages.push({ role: "assistant", content: msg.content ?? null, tool_calls: msg.tool_calls });
     const calls = msg.tool_calls ?? [];
     if (!calls.length) {
@@ -128,6 +150,7 @@ export async function runAdaPlanner(goal: string, onStep: (s: StepResult) => voi
       const ms = Math.round(performance.now() - t);
       const body = await res.text();
       const r = parseResult(res.headers.get("countersign-result"));
+      if (name === "place_order" && res.ok) ordered = true;
       const label = name === "get_catalog" ? "Ada reads the catalogue" : name === "get_stock" ? `Ada checks live stock for ${String(args.sku)}` : "Ada places the order";
       push({ agent: "Ada", label, request: `${init.method ?? "GET"} ${path}`, status: res.status, ms, decisionId: r.decision, outcome: r.outcome, reason: r.reason, action: r.action, owner: r.owner, payment: lastPayment });
       // Keep the model's context small: the catalogue is trimmed to the fields it needs.

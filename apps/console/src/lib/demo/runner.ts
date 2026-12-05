@@ -45,8 +45,8 @@ function fromResponse(base: Omit<StepResult, "status" | "ms">, res: Response, ms
   return { ...base, status: res.status, ms, decisionId: r.decision, outcome: r.outcome, reason: r.reason, action: r.action, owner: r.owner };
 }
 
-async function signedGet(name: DemoAgent, path: string, label: string, pay = false, headers: Record<string, string> = {}): Promise<StepResult> {
-  const url = `${STORE_URL}${path}`;
+async function signedGet(name: DemoAgent, path: string, label: string, pay = false, headers: Record<string, string> = {}, base = STORE_URL): Promise<StepResult> {
+  const url = `${base}${path}`;
   let payment: StepResult["payment"];
   try {
     const f = await agentFetch(name, { pay, onPayment: (p) => void (payment = { transaction: p.transaction, amount: p.amount, asset: p.asset, payer: p.payer }) });
@@ -105,6 +105,8 @@ export async function runScenario(scenario: Scenario, ipHash: string | null, onS
       push(await compareOne("evil"));
     } else if (scenario === "pay") {
       push(await signedGet("ada", "/api/stock?sku=NW-1001", "Pays the x402 price from her registered agent wallet", true));
+      // The other direction: Ada is paid. Cleo buys a quote from Ada's own Countersign-protected service.
+      push(await signedGet("cleo", "/quote?sku=NW-1021&qty=10", "Buys a quote from Ada; pays Ada's agent wallet", true, {}, AGENT_HOST("ada")));
     } else if (scenario === "plan") {
       const { runAdaPlanner } = await import("./ada-llm");
       await runAdaPlanner((goal || DEFAULT_GOAL).slice(0, 300), push);
