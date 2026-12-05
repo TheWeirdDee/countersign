@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "description": "Northwind Supply: a labelled demo store protected by @countersign/verify (Concordium testnet)",
-  "scripts": { "build": "node build.mjs", "dev": "tsx watch src/dev.ts", "typecheck": "tsc --noEmit" },
+  "scripts": { "build": "node build.mjs", "dev": "node --env-file-if-exists=../../.env.local --import tsx --watch src/dev.ts", "typecheck": "tsc --noEmit" },
   "dependencies": {
     "@countersign/core": "workspace:*",
     "@countersign/db": "workspace:*",

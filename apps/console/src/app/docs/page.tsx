@@ -112,9 +112,9 @@ export default {
           <section id="agents" aria-labelledby="agents-h">
             <h2 id="agents-h" className="text-xl font-semibold">For agent builders</h2>
             <p className="mt-2 text-ink-2">The CLI creates a key, publishes your key directory, binds the key to your Concordium account, registers the agent and checks the badge. The SDK signs requests and pays x402 prices within a budget.</p>
-            <Code title="Set up (testnet)">{`
-npx countersign init --name my-agent
-npx countersign setup --name my-agent --owner ./owner.export \\
+            <Code title="Set up (testnet, from a clone of this repository)">{`
+pnpm countersign init --name my-agent
+pnpm countersign setup --name my-agent --owner ./owner.export \\
   --signature-agent https://my-agent.example/.well-known/http-message-signatures-directory \\
   --card-url https://my-agent.example/.well-known/agent-card.json --card-out ./agent-card.ts
 # Publish the card bytes written to --card-out at --card-url, then run setup again to finish.
@@ -130,7 +130,7 @@ const f = createSignedFetch({
 const res = await f("https://shop.example/api/stock?sku=NW-1001");
 `}</Code>
             <p className="mt-3 text-sm">
-              Step by step, with your browser wallet: <a className="text-accent underline" href="/app/agents">Set up your agent</a>.
+              Step by step: <a className="text-accent underline" href="/app/agents">Set up your agent</a>.
             </p>
           </section>
 

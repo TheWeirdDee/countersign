@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "description": "x402 Concordium exact facilitator (sponsored V1 transactions) with Countersign's caps and idempotency",
-  "scripts": { "build": "node build.mjs", "dev": "tsx watch src/dev.ts", "typecheck": "tsc --noEmit" },
+  "scripts": { "build": "node build.mjs", "dev": "node --env-file-if-exists=../../.env.local --import tsx --watch src/dev.ts", "typecheck": "tsc --noEmit" },
   "dependencies": {
     "@concordium/web-sdk": "12.1.0",
     "@countersign/core": "workspace:*",

@@ -6,9 +6,9 @@ export const metadata: Metadata = { title: "Set up your agent", description: "Gi
 
 const STEPS: Array<[string, React.ReactNode]> = [
   ["Get a verified testnet account", <>Install the Concordium Browser Wallet, create a testnet identity and account, and request test CCD from the wallet. This account is the owner sites will see.</>],
-  ["Create the agent's key", <>Run <code>npx countersign init --name my-agent</code>. The private key stays on your machine (file mode 0600).</>],
+  ["Create the agent's key", <>From a clone of the Countersign repository, run <code>pnpm countersign init --name my-agent</code> (the packages are not on npm yet). The private key stays on your machine (file mode 0600).</>],
   ["Publish the key directory", <>Serve the signed directory at <code>/.well-known/http-message-signatures-directory</code> on a host you control. <code>buildDirectoryResponse()</code> from <code>@countersign/agent</code> produces the exact response.</>],
-  ["Bind, register and badge", <>Run <code>npx countersign setup</code> with your wallet export. It binds the key to your account (CIS-8), registers the agent in Concordium&rsquo;s Agent Registry (CIS-8004), writes the Agent Card whose hash goes on-chain, sets the agent&rsquo;s payment wallet, and checks the badge. Every step is a testnet transaction you can see on CCDExplorer.</>],
+  ["Bind, register and badge", <>Run <code>pnpm countersign setup</code> with your wallet export. It binds the key to your account (CIS-8), registers the agent in Concordium&rsquo;s Agent Registry (CIS-8004), writes the Agent Card whose hash goes on-chain, sets the agent&rsquo;s payment wallet, and checks the badge. Every step is a testnet transaction you can see on CCDExplorer.</>],
   ["Sign every request", <>Use <code>createSignedFetch()</code> from <code>@countersign/agent</code>. Add a wallet and a budget to pay x402 prices automatically; prices above your limits are refused before anything is signed.</>],
 ];
 
