@@ -30,7 +30,7 @@ let state: { bound: boolean; agent: AgentRecord | null; badge: boolean; down: bo
 const now = Math.floor(Date.now() / 1000);
 
 class FixtureReader implements RegistryReader {
-  readonly source = "mcp" as const;
+  readonly source: "mcp" | "grpc" = "mcp";
   async ownerOfKey(k: { public_key_hex: string }) {
     if (state.down) throw new RegistryUnavailableError("down");
     return state.bound && k.public_key_hex === publicKeyHex(ada) ? { account: OWNER, raw: {} } : null;
