@@ -1,0 +1,8 @@
+[
+  {
+    "id": "price-quote",
+    "name": "Price quote for workshop supplies",
+    "description": "GET https://ada-countersign.vercel.app/quote?sku=NW-1021&qty=10 returns a quote (unit price, Ada's 3% fee, total) for a Northwind test catalogue item. Callers must sign with Web Bot Auth and have a verified Concordium owner; each quote costs 0.02 test CCD via x402, paid from the caller's registered agent wallet. Demo only: nothing is sold.",
+    "tags": ["quote", "x402", "web-bot-auth", "testnet"]
+  }
+]
