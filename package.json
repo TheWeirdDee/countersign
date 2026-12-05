@@ -7,11 +7,14 @@
     "node": ">=22"
   },
   "scripts": {
+    "dev": "pnpm --parallel --filter @countersign/console --filter @countersign/store --filter @countersign/agent-host --filter @countersign/facilitator run dev",
     "build": "pnpm -r --filter ./packages/** run build && pnpm -r --filter ./apps/** run build",
     "typecheck": "pnpm -r run typecheck",
     "test": "vitest run",
-    "lint": "eslint . && prettier --check .",
-    "format": "prettier --write ."
+    "migrate": "node --env-file=.env.local --import tsx packages/db/src/migrate.ts",
+    "seed": "cd apps/console && node --env-file=../../.env.local --import tsx scripts/seed.ts",
+    "measure": "cd apps/console && node --env-file=../../.env.local --import tsx scripts/measure.ts",
+    "gen:reasons": "tsx scripts/gen-reason-codes.ts"
   },
   "devDependencies": {
     "@types/node": "^22.20.7",

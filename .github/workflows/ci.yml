@@ -34,7 +34,7 @@ jobs:
         run: pnpm exec vitest run
       - name: Typecheck
         run: |
-          for d in packages/core packages/agent packages/verify packages/db apps/agent-host apps/store apps/facilitator apps/console; do
+          for d in packages/core packages/agent packages/verify packages/db apps/agent-host apps/store apps/facilitator apps/console packages/mcp examples/worker; do
             echo "::group::$d"; (cd $d && pnpm exec tsc --noEmit -p .); echo "::endgroup::"
           done
 

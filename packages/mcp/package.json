@@ -1,0 +1,16 @@
+{
+  "name": "@countersign/mcp",
+  "version": "0.1.0",
+  "description": "MCP server: gives any MCP-capable agent a countersigned_fetch tool (Web Bot Auth signing, x402 auto-pay within a budget)",
+  "license": "Apache-2.0",
+  "type": "module",
+  "bin": { "countersign-mcp": "./src/server.ts" },
+  "exports": { ".": "./src/server.ts" },
+  "scripts": { "start": "tsx src/server.ts", "typecheck": "tsc --noEmit" },
+  "dependencies": {
+    "@countersign/agent": "workspace:*",
+    "@countersign/core": "workspace:*",
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "zod": "4.6.7"
+  }
+}

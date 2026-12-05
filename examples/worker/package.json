@@ -1,0 +1,9 @@
+{
+  "name": "@countersign/example-worker",
+  "private": true,
+  "type": "module",
+  "description": "Cloudflare Worker reverse proxy that puts Countersign (remote mode) in front of any origin",
+  "scripts": { "dev": "wrangler dev", "deploy": "wrangler deploy", "typecheck": "tsc --noEmit" },
+  "dependencies": { "@countersign/verify": "workspace:*" },
+  "devDependencies": { "@cloudflare/workers-types": "5.20261203.1" }
+}

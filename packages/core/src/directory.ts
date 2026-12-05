@@ -50,7 +50,7 @@ export async function fetchDirectory(
   if (ct !== DIRECTORY_MEDIA_TYPE) throw new DirectoryError("directory_invalid", `content-type ${ct || "(none)"}`);
   let parsed: unknown;
   try {
-    parsed = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(res.body));
+    parsed = JSON.parse(new TextDecoder("utf-8", { fatal: true, ignoreBOM: false }).decode(res.body));
   } catch {
     throw new DirectoryError("directory_invalid", "body is not JSON");
   }

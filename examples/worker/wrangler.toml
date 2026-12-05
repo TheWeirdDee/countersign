@@ -1,0 +1,9 @@
+name = "countersign-proxy"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+
+[vars]
+# The site behind this proxy. Its hostname must match the Countersign site the API key belongs to.
+ORIGIN_URL = "https://example.com"
+COUNTERSIGN_API_URL = "https://countersign-live.vercel.app"
+# Secret, set with: wrangler secret put COUNTERSIGN_API_KEY
