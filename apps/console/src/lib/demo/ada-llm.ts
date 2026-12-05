@@ -70,7 +70,7 @@ async function chatOnce(messages: ChatMessage[]): Promise<ChatMessage> {
   const res = await fetch(`${process.env.LLM_BASE_URL!.replace(/\/$/, "")}/chat/completions`, {
     method: "POST",
     headers: { authorization: `Bearer ${process.env.LLM_API_KEY}`, "content-type": "application/json" },
-    body: JSON.stringify({ model: process.env.LLM_MODEL, messages, tools: TOOLS, tool_choice: "required", temperature: 0.2, max_tokens: 1200 }),
+    body: JSON.stringify({ model: process.env.LLM_MODEL, messages, tools: TOOLS, tool_choice: "auto", temperature: 0.2, max_tokens: 1200 }),
     signal: AbortSignal.timeout(30_000),
   });
   if (!res.ok) {
@@ -104,7 +104,7 @@ export async function runAdaPlanner(goal: string, onStep: (s: StepResult) => voi
       msg = await chat(messages);
     } catch (e) {
       if (!ordered) throw e;
-      push({ agent: "Ada", label: "Ada: order placed (the model's closing summary didn't arrive).", request: "—", status: null, ms: 0 });
+      push({ agent: "Ada", label: `Ada: order placed (the model's closing summary didn't arrive: ${(e as Error).message})`, request: "—", status: null, ms: 0 });
       return steps;
     }
     messages.push({ role: "assistant", content: msg.content ?? null, tool_calls: msg.tool_calls });
