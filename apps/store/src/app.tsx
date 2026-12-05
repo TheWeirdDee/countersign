@@ -117,6 +117,12 @@ app.get("/api/catalog", (c) =>
   c.json({ store: "Northwind Supply (demo)", products: PRODUCTS.filter((p) => !p.restricted).map(({ sku, name, category, priceEur }) => ({ sku, name, category, priceEur })), decision: c.get("countersign").id }),
 );
 
+// Free, protected endpoint: verified agents get 200; used by the measurement script and health probes.
+app.get("/api/ping", (c) => {
+  const d = c.get("countersign");
+  return c.json({ ok: true, agent: d.agent?.name ?? null, owner: d.owner?.account ?? null, decision: d.id });
+});
+
 app.get("/api/stock", (c) => {
   const p = bySku(c.req.query("sku") ?? "");
   if (!p) return c.json({ error: "unknown sku" }, 404);
