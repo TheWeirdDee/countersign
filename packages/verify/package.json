@@ -22,14 +22,14 @@
     "@countersign/core": "workspace:*",
     "@countersign/db": "workspace:*",
     "@x402/core": "2.33.0",
-    "undici": "7.16.0",
+    "undici": "7.30.5",
     "@concordium/web-sdk": "12.1.0"
   },
   "peerDependencies": {
     "hono": ">=4"
   },
   "devDependencies": {
-    "hono": "4.10.7",
+    "hono": "4.13.23",
     "@types/express": "5.0.3"
   }
 }
