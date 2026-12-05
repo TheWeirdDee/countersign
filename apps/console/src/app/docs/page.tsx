@@ -26,8 +26,8 @@ const TOC = [
 
 export default function DocsPage() {
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8">
-      <PageTitle title="Add Countersign to your site" sub="Countersign runs as middleware in front of the routes you choose. Everything here runs on Concordium testnet." />
+    <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 md:py-16">
+      <PageTitle eyebrow="Docs" title="Add Countersign to your site" sub="Countersign runs as middleware in front of the routes you choose. Everything here runs on Concordium testnet." />
       <div className="grid gap-8 lg:grid-cols-[14rem_1fr]">
         <nav aria-label="On this page" className="text-sm lg:sticky lg:top-4 lg:self-start">
           <ul className="space-y-1">

@@ -1,37 +1,78 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace;
-  --color-ink: #16191d;
-  --color-ink-2: #3d4550;
-  --color-muted: #59636e;
-  --color-line: #dde2e7;
-  --color-line-2: #eceff2;
-  --color-surface: #ffffff;
-  --color-canvas: #f6f7f8;
-  --color-accent: #1d5c86;
-  --color-accent-ink: #ffffff;
-  --color-accent-soft: #e6eff6;
-  --color-ok: #1b6b3a;
-  --color-ok-soft: #e5f3ea;
-  --color-bad: #a3261f;
-  --color-bad-soft: #fbe9e7;
-  --color-warn: #8a5300;
-  --color-warn-soft: #fdf1dc;
-  --color-info-soft: #eef0f3;
+  --font-sans: var(--font-geist), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace;
+  /* Dark, near-black with a green cast. Contrast: ink 16:1, ink-2 10:1, muted 6.3:1 on canvas. */
+  --color-ink: #ededea;
+  --color-ink-2: #b9beba;
+  --color-muted: #8d948f;
+  --color-line: #252a26;
+  --color-line-2: #1b1f1c;
+  --color-surface: #101311;
+  --color-raised: #161a17;
+  --color-canvas: #080a09;
+  --color-accent: #86dcaa;
+  --color-accent-ink: #06130b;
+  --color-accent-soft: #11261a;
+  --color-ok: #79d8a0;
+  --color-ok-soft: #0f2418;
+  --color-bad: #ff9a90;
+  --color-bad-soft: #2b1513;
+  --color-warn: #f0c674;
+  --color-warn-soft: #2a2111;
+  --color-info-soft: #191d1a;
 }
 
-html { -webkit-text-size-adjust: 100%; }
-body { @apply bg-canvas text-ink antialiased; font-feature-settings: "tnum" 0; }
+html { -webkit-text-size-adjust: 100%; color-scheme: dark; }
+body {
+  @apply bg-canvas text-ink antialiased;
+  font-feature-settings: "tnum" 0;
+  background-image: radial-gradient(ellipse 80% 520px at 50% -120px, rgba(134, 220, 170, 0.10), transparent 70%);
+  background-repeat: no-repeat;
+}
+::selection { background: rgba(134, 220, 170, 0.3); }
 .tabular { font-variant-numeric: tabular-nums; }
-:focus-visible { outline: 3px solid var(--color-accent); outline-offset: 2px; border-radius: 4px; }
+:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; border-radius: 4px; }
 .break-anywhere { overflow-wrap: anywhere; word-break: break-word; }
+
+/* Two-tone display headings */
+.display { letter-spacing: -0.045em; line-height: 1.02; font-weight: 600; }
+.eyebrow { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--color-muted); }
+
+/* Panels that read like an app window */
+.panel {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.025), rgba(255, 255, 255, 0) 40%), var(--color-surface);
+  border: 1px solid var(--color-line);
+  border-radius: 14px;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.4), 0 30px 80px -30px rgba(0, 0, 0, 0.8);
+}
+.glow { position: relative; }
+.glow::before {
+  content: ""; position: absolute; inset: -40px -10% auto; height: 70%; z-index: -1; pointer-events: none;
+  background: radial-gradient(ellipse at center, rgba(134, 220, 170, 0.12), transparent 65%);
+}
+.grid-bg {
+  background-image: linear-gradient(rgba(255,255,255,0.035) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.035) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+
+details > summary { list-style: none; cursor: pointer; }
+details > summary::-webkit-details-marker { display: none; }
+details[open] .faq-plus { transform: rotate(45deg); }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
 }
 @media print {
-  body { background: white; font-size: 11pt; }
+  :root {
+    --color-ink: #16191d; --color-ink-2: #3d4550; --color-muted: #59636e; --color-line: #dde2e7; --color-line-2: #eceff2;
+    --color-surface: #ffffff; --color-raised: #ffffff; --color-canvas: #ffffff; --color-accent: #1d5c86; --color-accent-soft: #e6eff6;
+    --color-ok: #1b6b3a; --color-ok-soft: #e5f3ea; --color-bad: #a3261f; --color-bad-soft: #fbe9e7; --color-warn: #8a5300; --color-warn-soft: #fdf1dc; --color-info-soft: #eef0f3;
+  }
+  html { color-scheme: light; }
+  body { background: white; background-image: none; font-size: 11pt; }
+  .panel { box-shadow: none; }
   .no-print { display: none !important; }
   @page { size: A4; margin: 16mm; }
 }

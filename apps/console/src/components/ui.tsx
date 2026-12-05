@@ -47,27 +47,27 @@ export function ActionChip({ action, reason, status }: { action: string; reason:
 }
 
 export function Card({ children, className }: { children: ReactNode; className?: string }) {
-  return <div className={cx("rounded-lg border border-line bg-surface", className)}>{children}</div>;
+  return <div className={cx("rounded-xl border border-line bg-surface", className)}>{children}</div>;
 }
 
-export function Button({ children, variant = "primary", className, ...rest }: React.ButtonHTMLAttributes<HTMLButtonElement> & { variant?: "primary" | "secondary" | "danger" | "ghost" }) {
-  const v = {
-    primary: "bg-accent text-accent-ink hover:bg-accent/90 border-accent",
-    secondary: "bg-surface text-ink hover:bg-canvas border-line",
-    danger: "bg-bad text-white hover:bg-bad/90 border-bad",
-    ghost: "bg-transparent text-accent hover:bg-accent-soft border-transparent",
-  }[variant];
+const BTN: Record<"primary" | "secondary" | "danger" | "ghost", string> = {
+  primary: "bg-ink text-canvas hover:bg-white border-ink",
+  secondary: "bg-raised text-ink hover:bg-line-2 hover:border-muted/40 border-line",
+  danger: "bg-bad text-canvas hover:bg-bad/90 border-bad",
+  ghost: "bg-transparent text-accent hover:bg-accent-soft border-transparent",
+};
+
+export function Button({ children, variant = "primary", className, ...rest }: React.ButtonHTMLAttributes<HTMLButtonElement> & { variant?: keyof typeof BTN }) {
   return (
-    <button {...rest} className={cx("inline-flex min-h-11 items-center justify-center gap-2 rounded-md border px-4 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60", v, className)}>
+    <button {...rest} className={cx("inline-flex min-h-11 items-center justify-center gap-2 rounded-md border px-4 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60", BTN[variant], className)}>
       {children}
     </button>
   );
 }
 
 export function LinkButton({ href, children, variant = "primary", className }: { href: string; children: ReactNode; variant?: "primary" | "secondary"; className?: string }) {
-  const v = variant === "primary" ? "bg-accent text-accent-ink hover:bg-accent/90 border-accent" : "bg-surface text-ink hover:bg-canvas border-line";
   return (
-    <a href={href} className={cx("inline-flex min-h-11 items-center justify-center rounded-md border px-4 text-sm font-medium", v, className)}>
+    <a href={href} className={cx("inline-flex min-h-11 items-center justify-center gap-2 rounded-md border px-4 text-sm font-medium transition-colors", BTN[variant], className)}>
       {children}
     </a>
   );
@@ -77,12 +77,51 @@ export function Mono({ children, className }: { children: ReactNode; className?:
   return <code className={cx("font-mono text-[0.8125rem] break-anywhere", className)}>{children}</code>;
 }
 
-export function PageTitle({ title, sub, children }: { title: string; sub?: ReactNode; children?: ReactNode }) {
+/** Small mono label with a dot, used above section headings. */
+export function Eyebrow({ children, className, dot = true }: { children: ReactNode; className?: string; dot?: boolean }) {
   return (
-    <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
+    <p className={cx("eyebrow flex items-center gap-2", className)}>
+      {dot && <span aria-hidden="true" className="inline-block h-1.5 w-1.5 rounded-full bg-accent" />}
+      {children}
+    </p>
+  );
+}
+
+/** Two-tone display heading: the first line bright, the second muted. */
+export function Display({ a, b, as: Tag = "h2", className }: { a: ReactNode; b?: ReactNode; as?: "h1" | "h2"; className?: string }) {
+  return (
+    <Tag className={cx("display text-balance", className)}>
+      <span className="block text-ink">{a}</span>
+      {b && <span className="block text-muted">{b}</span>}
+    </Tag>
+  );
+}
+
+/** An app-window frame: three dots and a title bar. */
+export function Window({ title, children, className, right }: { title?: ReactNode; children: ReactNode; className?: string; right?: ReactNode }) {
+  return (
+    <div className={cx("panel overflow-hidden", className)}>
+      <div className="flex items-center gap-3 border-b border-line-2 px-4 py-2.5">
+        <span aria-hidden="true" className="flex gap-1.5">
+          <span className="h-2.5 w-2.5 rounded-full bg-line" />
+          <span className="h-2.5 w-2.5 rounded-full bg-line" />
+          <span className="h-2.5 w-2.5 rounded-full bg-line" />
+        </span>
+        {title && <span className="truncate font-mono text-[11px] text-muted">{title}</span>}
+        {right && <span className="ml-auto shrink-0 whitespace-nowrap">{right}</span>}
+      </div>
+      {children}
+    </div>
+  );
+}
+
+export function PageTitle({ title, sub, children, eyebrow }: { title: string; sub?: ReactNode; children?: ReactNode; eyebrow?: ReactNode }) {
+  return (
+    <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
-        {sub && <p className="mt-1 text-sm text-muted max-w-2xl">{sub}</p>}
+        {eyebrow && <Eyebrow className="mb-3">{eyebrow}</Eyebrow>}
+        <h1 className="display text-3xl md:text-4xl">{title}</h1>
+        {sub && <p className="mt-3 max-w-2xl text-[15px] text-ink-2">{sub}</p>}
       </div>
       {children}
     </div>
@@ -90,5 +129,5 @@ export function PageTitle({ title, sub, children }: { title: string; sub?: React
 }
 
 export function Empty({ children }: { children: ReactNode }) {
-  return <div className="rounded-lg border border-dashed border-line bg-surface px-4 py-10 text-center text-sm text-muted">{children}</div>;
+  return <div className="rounded-xl border border-dashed border-line bg-surface px-4 py-10 text-center text-sm text-muted">{children}</div>;
 }

@@ -9,8 +9,8 @@ export const metadata: Metadata = {
 
 export default function ComparePage() {
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8">
-      <PageTitle title="Why a badge lookup isn't enough" sub="Both columns see the same requests. Only one checks that the caller holds the badge." />
+    <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 md:py-16">
+      <PageTitle eyebrow="Side by side · live on testnet" title="Why a badge lookup isn't enough" sub="Both columns see the same requests. Only one checks that the caller holds the badge." />
       <Card className="mb-6 grid gap-4 p-4 text-sm md:grid-cols-2">
         <div>
           <h2 className="font-semibold">Badge lookup only</h2>

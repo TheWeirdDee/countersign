@@ -14,8 +14,8 @@ const STEPS: Array<[string, React.ReactNode]> = [
 
 export default function AgentsPage() {
   return (
-    <div className="mx-auto max-w-4xl px-4 py-8">
-      <PageTitle title="Set up your agent" sub="Sites running Countersign let an agent in when a verified person answers for it. This is how you become that person for your agent, on Concordium testnet." />
+    <div className="mx-auto max-w-4xl px-4 py-12 sm:px-6 md:py-16">
+      <PageTitle eyebrow="For agent owners" title="Set up your agent" sub="Sites running Countersign let an agent in when a verified person answers for it. This is how you become that person for your agent, on Concordium testnet." />
       <ol className="space-y-4">
         {STEPS.map(([t, d], i) => (
           <li key={t} className="flex gap-4">

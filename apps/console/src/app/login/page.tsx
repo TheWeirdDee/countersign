@@ -8,8 +8,8 @@ export const metadata: Metadata = { title: "Sign in", robots: { index: false } }
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
   const { next } = await searchParams;
   return (
-    <div className="mx-auto max-w-sm px-4 py-12">
-      <h1 className="mb-4 text-2xl font-semibold tracking-tight">Sign in</h1>
+    <div className="mx-auto max-w-sm px-4 py-16 sm:px-6 md:py-24">
+      <h1 className="display mb-6 text-3xl">Sign in</h1>
       <Card className="p-5">
         <LoginForm next={next && next.startsWith("/") && !next.startsWith("//") ? next : "/app"} />
       </Card>

@@ -49,7 +49,7 @@ export default async function DecisionPage({ params }: { params: Promise<{ site:
   return (
     <article>
       <div className="flex flex-wrap items-center gap-2">
-        <h1 className="text-xl font-semibold tracking-tight">
+        <h1 className="display text-2xl md:text-3xl">
           {d.request.method} <span className="font-mono text-lg">{d.request.path}</span>
         </h1>
         <OutcomeChip outcome={d.outcome} reason={d.reason} />

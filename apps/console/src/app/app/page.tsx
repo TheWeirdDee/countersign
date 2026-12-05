@@ -16,8 +16,8 @@ export default async function AppHome() {
     [user?.id ?? null],
   );
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8">
-      <PageTitle title="Sites" sub={user ? `Signed in as ${user.username}.` : "Public demo sites are open to everyone. Sign in to manage your own."}>
+    <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 md:py-16">
+      <PageTitle eyebrow="Console" title="Sites" sub={user ? `Signed in as ${user.username}.` : "Public demo sites are open to everyone. Sign in to manage your own."}>
         {user ? (
           <form action={logoutAction}><Button variant="secondary">Sign out</Button></form>
         ) : (

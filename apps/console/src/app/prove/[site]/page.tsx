@@ -15,8 +15,8 @@ export default async function ProvePage({ params, searchParams }: { params: Prom
   const s = await q1<{ name: string; hostname: string }>("select name, hostname from sites where slug = $1", [site]);
   if (!s || !ATTR[attribute] || !/^[1-9A-HJ-NP-Za-km-z]{50}$/.test(owner)) notFound();
   return (
-    <div className="mx-auto max-w-2xl px-4 py-10">
-      <PageTitle title={`Prove ${ATTR[attribute]}`} sub={`${s.name} (${s.hostname}) asks the owner of an agent to prove this once before the agent can use its restricted pages.`} />
+    <div className="mx-auto max-w-2xl px-4 py-12 sm:px-6 md:py-16">
+      <PageTitle eyebrow="Owner proof · Concordium ID" title={`Prove ${ATTR[attribute]}`} sub={`${s.name} (${s.hostname}) asks the owner of an agent to prove this once before the agent can use its restricted pages.`} />
       <Card className="p-5 text-sm text-ink-2">
         <p>
           Owner account: <Mono>{owner}</Mono>

@@ -1,5 +1,6 @@
 /** @jsxImportSource hono/jsx */
 import { Hono } from "hono";
+import { raw } from "hono/html";
 import type { Child } from "hono/jsx";
 import type { Decision } from "@countersign/core";
 import { uuidv7 } from "@countersign/core";
@@ -13,6 +14,52 @@ const cs = localCountersign(SITE);
 type Env = { Variables: { countersign: Decision } };
 export const app = new Hono<Env>();
 
+const CSS = `
+          :root{color-scheme:dark;--ink:#ededea;--ink2:#b9beba;--muted:#8d948f;--line:#252a26;--line2:#1b1f1c;--surface:#101311;--raised:#161a17;--bg:#080a09;--accent:#86dcaa;--warn:#f0c674}
+          *{box-sizing:border-box}
+          body{margin:0;font:15px/1.6 ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Helvetica Neue,Arial,sans-serif;color:var(--ink);background:var(--bg);
+            background-image:radial-gradient(ellipse 80% 480px at 50% -120px,rgba(134,220,170,.10),transparent 70%);background-repeat:no-repeat;-webkit-font-smoothing:antialiased}
+          a{color:inherit}
+          .banner{border-bottom:1px solid var(--line2);padding:8px 24px;font-size:12px;color:var(--warn);text-align:center;letter-spacing:.01em}
+          .wrap{max-width:1120px;margin:0 auto;padding:0 24px}
+          header.top{position:sticky;top:0;z-index:10;background:rgba(8,10,9,.7);backdrop-filter:blur(10px);border-bottom:1px solid var(--line2)}
+          header.top .wrap{display:flex;align-items:center;gap:24px;height:56px}
+          .brand{display:flex;align-items:center;gap:10px;font-weight:600;letter-spacing:-.01em;text-decoration:none}
+          .brand i{display:inline-block;width:20px;height:20px;border-radius:6px;background:var(--ink);position:relative}
+          .brand i:after{content:'';position:absolute;inset:6px;border-radius:2px;background:var(--bg)}
+          nav.main{margin:0 auto;display:flex;gap:4px;font-size:13px}
+          nav.main a{color:var(--ink2);text-decoration:none;padding:8px 12px;border-radius:6px}
+          nav.main a:hover{color:var(--ink)}
+          .cta{display:inline-flex;align-items:center;height:36px;padding:0 14px;border-radius:6px;background:var(--ink);color:var(--bg);font-size:13px;font-weight:500;text-decoration:none}
+          .cta:hover{background:#fff}
+          .eyebrow{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);display:flex;align-items:center;gap:8px;margin:0}
+          .eyebrow:before{content:'';width:6px;height:6px;border-radius:50%;background:var(--accent)}
+          h1,h2{letter-spacing:-.045em;line-height:1.02;font-weight:600;margin:0}
+          h1{font-size:clamp(40px,6vw,68px);margin-top:20px}
+          h1 span,h2 span{display:block;color:var(--muted)}
+          h2{font-size:clamp(28px,3.4vw,40px);margin-top:16px}
+          .lead{max-width:560px;color:var(--ink2);margin:20px 0 0}
+          section{padding-top:88px}
+          section.first{padding-top:0}
+          .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px;padding:0;list-style:none;margin:28px 0 0}
+          .card{background:linear-gradient(180deg,rgba(255,255,255,.025),rgba(255,255,255,0) 40%),var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px;transition:border-color .15s}
+          .card:hover{border-color:#3a413c}
+          .card a{text-decoration:none;font-weight:500}
+          .card a:hover{text-decoration:underline}
+          .muted{color:var(--muted);font-size:13px}
+          .price{font-variant-numeric:tabular-nums;font-weight:600;font-size:20px;letter-spacing:-.02em;margin-top:14px}
+          .panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:28px;margin-top:28px}
+          .api{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+          .api li{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;border:1px solid var(--line2);background:var(--bg);border-radius:10px;padding:12px 14px;font-size:14px;color:var(--ink2)}
+          code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px;color:var(--ink);overflow-wrap:anywhere}
+          a:focus-visible,.cta:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+          footer.bottom{margin-top:120px;border-top:1px solid var(--line2)}
+          footer.bottom .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:16px;padding-top:28px;padding-bottom:28px;color:var(--muted);font-size:13px}
+          footer.bottom a{color:var(--ink2)}
+          main.wrap{padding-top:72px}
+          @media (max-width:720px){nav.main{display:none}main.wrap{padding-top:48px}}
+        `;
+
 const BANNER = "Demo store for Countersign. Orders aren't real; payments are on Concordium testnet.";
 
 function Layout(props: { title: string; children: Child }) {
@@ -24,33 +71,29 @@ function Layout(props: { title: string; children: Child }) {
         <title>{`${props.title} · Northwind Supply (demo)`}</title>
         <meta name="description" content="Northwind Supply is a labelled demo store used to show Countersign agent access control on Concordium testnet." />
         <meta name="robots" content="noindex" />
-        <style>{`
-          :root{color-scheme:light;--ink:#1c2024;--muted:#5b6470;--line:#dfe3e8;--accent:#1f5f8b;--bg:#fbfbfa}
-          *{box-sizing:border-box}body{margin:0;font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:var(--ink);background:var(--bg)}
-          .banner{background:#fff4d6;border-bottom:1px solid #ecd9a0;padding:8px 16px;font-size:14px}
-          header,main,footer{max-width:1040px;margin:0 auto;padding:16px}
-          header{display:flex;gap:16px;align-items:baseline;flex-wrap:wrap}header a{color:var(--ink);text-decoration:none;font-weight:650;font-size:20px}
-          nav a{font-weight:500;font-size:15px;color:var(--accent)}
-          .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;padding:0;list-style:none}
-          .card{background:#fff;border:1px solid var(--line);border-radius:8px;padding:14px}
-          .card a{color:var(--accent)}.muted{color:var(--muted);font-size:14px}.price{font-variant-numeric:tabular-nums;font-weight:600}
-          code{font-size:13px;background:#eef1f4;padding:1px 4px;border-radius:4px;overflow-wrap:anywhere}
-          a:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
-          footer{color:var(--muted);font-size:14px;border-top:1px solid var(--line);margin-top:24px}
-        `}</style>
+        <style>{raw(CSS)}</style>
       </head>
       <body>
         <div class="banner" role="note">{BANNER}</div>
-        <header>
-          <a href="/">Northwind Supply</a>
-          <nav aria-label="Store">
-            <a href="/">Catalogue</a> · <a href="/restricted">Solvents and blades (18+)</a> · <a href="/agents">For AI agents</a>
-          </nav>
+        <header class="top">
+          <div class="wrap">
+            <a class="brand" href="/"><i aria-hidden="true"></i>Northwind Supply</a>
+            <nav class="main" aria-label="Store">
+              <a href="/">Catalogue</a>
+              <a href="/restricted">Solvents and blades (18+)</a>
+              <a href="/agents">For AI agents</a>
+            </nav>
+            <a class="cta" href="/agents">Agent API</a>
+          </div>
         </header>
-        <main>{props.children}</main>
-        <footer>
-          This store's catalogue and stock are test data. Agent access is controlled by Countersign; see{" "}
-          <a href={process.env.CONSOLE_URL ?? "https://countersign-live.vercel.app"}>the Countersign console</a>.
+        <main class="wrap">{props.children}</main>
+        <footer class="bottom">
+          <div class="wrap">
+            <span>Northwind Supply is a demo store. Its catalogue and stock are test data.</span>
+            <span>
+              Agent access is controlled by Countersign · <a href={process.env.CONSOLE_URL ?? "https://countersign-live.vercel.app"}>open the console</a>
+            </span>
+          </div>
         </footer>
       </body>
     </html>
@@ -61,17 +104,20 @@ app.get("/", (c) => {
   const cats = [...new Set(PRODUCTS.filter((p) => !p.restricted).map((p) => p.category))];
   return c.html(
     <Layout title="Catalogue">
-      <h1>Workshop supplies</h1>
-      <p class="muted">A test catalogue of 24 products. Agents use the API at <code>/api/catalog</code>; live stock costs a small x402 payment.</p>
+      <section class="first">
+        <p class="eyebrow">Demo store · Concordium testnet</p>
+        <h1>Workshop supplies.<span>Ordered by people or their agents.</span></h1>
+        <p class="lead">A test catalogue of 24 products. Agents use the API at <code>/api/catalog</code>; live stock costs a small x402 payment, checked and settled by Countersign.</p>
+      </section>
       {cats.map((cat) => (
         <section>
-          <h2>{cat}</h2>
+          <p class="eyebrow">{cat}</p>
           <ul class="grid">
             {PRODUCTS.filter((p) => p.category === cat).map((p) => (
               <li class="card">
+                <div class="muted"><code style="color:inherit">{p.sku}</code></div>
                 <a href={`/p/${p.sku}`}>{p.name}</a>
                 <div class="price">€{p.priceEur}</div>
-                <div class="muted">{p.sku}</div>
               </li>
             ))}
           </ul>
@@ -83,13 +129,20 @@ app.get("/", (c) => {
 
 app.get("/p/:sku", (c) => {
   const p = bySku(c.req.param("sku"));
-  if (!p) return c.html(<Layout title="Not found"><h1>No such product</h1><p><a href="/">Back to the catalogue</a></p></Layout>, 404);
+  if (!p) return c.html(<Layout title="Not found"><section class="first"><p class="eyebrow">404</p><h1>No such product</h1><p class="lead"><a href="/">Back to the catalogue</a></p></section></Layout>, 404);
   return c.html(
     <Layout title={p.name}>
-      <h1>{p.name}</h1>
-      <p class="price">€{p.priceEur}</p>
-      <p class="muted">SKU {p.sku} · {p.category}{p.restricted ? " · 18+ (owner proof required for agents)" : ""}</p>
-      <p>Live stock for agents: <code>GET /api/stock?sku={p.sku}</code> (paid per request with x402 on Concordium testnet).</p>
+      <section class="first">
+        <p class="eyebrow">{p.category} · {p.sku}</p>
+        <h1>{p.name}</h1>
+        <p class="price" style="font-size:28px">€{p.priceEur}</p>
+        {p.restricted && <p class="muted">18+ · agents need their owner to prove they are over 18.</p>}
+        <div class="panel">
+          <p class="muted" style="margin:0 0 10px">Live stock for agents, paid per request with x402 on Concordium testnet</p>
+          <code>GET /api/stock?sku={p.sku}</code>
+        </div>
+        <p style="margin-top:24px"><a href="/" class="muted">← Back to the catalogue</a></p>
+      </section>
     </Layout>,
   );
 });
@@ -97,14 +150,19 @@ app.get("/p/:sku", (c) => {
 app.get("/agents", (c) =>
   c.html(
     <Layout title="For AI agents">
-      <h1>For AI agents</h1>
-      <p>This store accepts signed agent requests (Web Bot Auth). Countersign checks each signature, finds the agent's owner in Concordium's Agent Registry and applies the store's rules.</p>
-      <ul>
-        <li><code>GET /api/catalog</code>: verified agents, rate-limited per owner.</li>
-        <li><code>GET /api/stock?sku=…</code>: verified agents, charged per request with x402.</li>
-        <li><code>POST /api/checkout</code>: verified agents only.</li>
-        <li><code>GET /restricted</code>: the owner must prove they are over 18 (Concordium ID).</li>
-      </ul>
+      <section class="first">
+        <p class="eyebrow">For AI agents</p>
+        <h1>Sign your requests.<span>We check who answers for you.</span></h1>
+        <p class="lead">This store accepts signed agent requests (Web Bot Auth). Countersign checks each signature, finds the agent's owner in Concordium's Agent Registry and applies the store's rules.</p>
+        <div class="panel">
+          <ul class="api">
+            <li><code>GET /api/catalog</code><span>Verified agents, rate-limited per owner</span></li>
+            <li><code>GET /api/stock?sku=…</code><span>Verified agents, charged per request with x402</span></li>
+            <li><code>POST /api/checkout</code><span>Verified agents only</span></li>
+            <li><code>GET /restricted</code><span>The owner proves they are over 18 (Concordium ID)</span></li>
+          </ul>
+        </div>
+      </section>
     </Layout>,
   ),
 );
@@ -158,14 +216,19 @@ app.get("/orders/:id", async (c) => {
     "select * from orders where id = $1",
     [c.req.param("id")],
   ).catch(() => undefined);
-  if (!o) return c.html(<Layout title="Order not found"><h1>Order not found</h1></Layout>, 404);
+  if (!o) return c.html(<Layout title="Order not found"><section class="first"><p class="eyebrow">404</p><h1>Order not found</h1></section></Layout>, 404);
   return c.html(
     <Layout title="Order confirmation">
-      <h1>Demo order {o.id.slice(0, 8)}</h1>
-      <p>Placed by agent {o.agent_name ?? "(unnamed)"} for owner <code>{o.owner_account}</code> on {new Date(o.created_at).toISOString()}.</p>
-      <ul>{o.items.map((i) => <li>{i.qty} × {bySku(i.sku)?.name ?? i.sku} at €{i.priceEur}</li>)}</ul>
-      <p class="price">Total €{o.total_eur} (demo; not charged)</p>
-      <p class="muted">Countersign decision <code>{o.decision_id}</code></p>
+      <section class="first">
+        <p class="eyebrow">Demo order · not charged</p>
+        <h1>Order {o.id.slice(0, 8)}<span>placed by {o.agent_name ?? "an unnamed agent"}.</span></h1>
+        <p class="lead">For owner <code>{o.owner_account}</code> on {new Date(o.created_at).toISOString()}.</p>
+        <div class="panel">
+          <ul class="api">{o.items.map((i) => <li><span>{i.qty} × {bySku(i.sku)?.name ?? i.sku}</span><span>€{i.priceEur} each</span></li>)}</ul>
+          <p class="price">Total €{o.total_eur}</p>
+        </div>
+        <p class="muted" style="margin-top:16px">Countersign decision <code>{o.decision_id}</code></p>
+      </section>
     </Layout>,
   );
 });

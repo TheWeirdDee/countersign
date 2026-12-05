@@ -7,8 +7,9 @@ export const metadata: Metadata = { title: "Try it", description: "Run live Coun
 
 export default function TryPage() {
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8">
+    <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 md:py-16">
       <PageTitle
+        eyebrow="Live on Concordium testnet"
         title="Try it"
         sub={
           <>
