@@ -27,9 +27,15 @@ importers:
 
   apps/agent-host:
     dependencies:
+      '@countersign/agent':
+        specifier: workspace:*
+        version: link:../../packages/agent
       '@countersign/core':
         specifier: workspace:*
         version: link:../../packages/core
+      '@countersign/verify':
+        specifier: workspace:*
+        version: link:../../packages/verify
       hono:
         specifier: 4.10.7
         version: 4.10.7
@@ -43,6 +49,9 @@ importers:
 
   apps/console:
     dependencies:
+      '@concordium/browser-wallet-api-helpers':
+        specifier: 3.3.0
+        version: 3.3.0(@concordium/web-sdk@12.1.0(@protobuf-ts/runtime-rpc@2.11.1)(cbor2@1.12.0))(@protobuf-ts/runtime-rpc@2.11.1)
       '@concordium/web-sdk':
         specifier: 12.1.0
         version: 12.1.0(@protobuf-ts/runtime-rpc@2.11.1)(cbor2@1.12.0)
@@ -61,6 +70,9 @@ importers:
       '@node-rs/argon2':
         specifier: 2.2.2
         version: 2.2.2
+      '@protobuf-ts/runtime-rpc':
+        specifier: 2.11.1
+        version: 2.11.1
       '@x402/concordium':
         specifier: 2.33.0
         version: 2.33.0(@protobuf-ts/runtime-rpc@2.11.1)(cbor2@1.12.0)
@@ -211,6 +223,12 @@ packages:
   '@alloc/quick-lru@5.3.0':
     resolution: {integrity: sha512-U4+70Pc5ZS9osnCBCE5Jha/ciHM+Yp+CNMNC/7HvYbNRk1Ldd+f7qO65W5qfhu/TCv+/ozljlXXe9Nj8419DMA==}
     engines: {node: '>=10'}
+
+  '@concordium/browser-wallet-api-helpers@3.3.0':
+    resolution: {integrity: sha512-rs0oahrCXqFjGJo0ZFz0XDQ4w5+jTLfqbX5bqOlPspq69U22O4pbzg7F7vrjZmrUaVujPO8vSOf/GeKfYIF5dQ==}
+    peerDependencies:
+      '@concordium/web-sdk': ^12.0.2
+      '@protobuf-ts/runtime-rpc': ^2.9.1
 
   '@concordium/rust-bindings@4.1.0':
     resolution: {integrity: sha512-3rblON3fFq01/qFtBcDnBMaQF9h1nHy5a/a/t5UfXM63mHBvhWEqN3xj6Lcd89NpwsKTnLnxJs5XOvT0+56EKA==}
@@ -1908,6 +1926,11 @@ packages:
 snapshots:
 
   '@alloc/quick-lru@5.3.0': {}
+
+  '@concordium/browser-wallet-api-helpers@3.3.0(@concordium/web-sdk@12.1.0(@protobuf-ts/runtime-rpc@2.11.1)(cbor2@1.12.0))(@protobuf-ts/runtime-rpc@2.11.1)':
+    dependencies:
+      '@concordium/web-sdk': 12.1.0(@protobuf-ts/runtime-rpc@2.11.1)(cbor2@1.12.0)
+      '@protobuf-ts/runtime-rpc': 2.11.1
 
   '@concordium/rust-bindings@4.1.0': {}
 

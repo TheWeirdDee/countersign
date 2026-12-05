@@ -2,7 +2,8 @@
 import { chmod, mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
 import { generateEd25519Jwk, type Ed25519PrivateJwk } from "@countersign/core";
-import { loadWalletExport } from "./concordium";
+import { buildBasicAccountSigner } from "@concordium/web-sdk";
+import { loadWalletExport, type LoadedWallet } from "./concordium";
 
 export async function loadAgentKey(path: string): Promise<Ed25519PrivateJwk> {
   const jwk = JSON.parse(await readFile(path, "utf8")) as Ed25519PrivateJwk;
@@ -21,6 +22,16 @@ export async function loadOrCreateAgentKey(path: string): Promise<{ key: Ed25519
   await chmod(path, 0o600).catch(() => {});
   return { key, created: true };
 }
-export async function loadWalletFile(path: string) {
-  return loadWalletExport(await readFile(path, "utf8"));
+/**
+ * Load a wallet from a Browser Wallet `.export` file, or from a simple key file
+ * `{ "address": "<base58>", "signKeyHex": "<64 hex>" }` (single-key accounts).
+ */
+export async function loadWalletFile(path: string): Promise<LoadedWallet> {
+  const text = await readFile(path, "utf8");
+  const j = JSON.parse(text) as { address?: string; signKeyHex?: string };
+  if (j.address && j.signKeyHex) {
+    if (!/^[0-9a-fA-F]{64}$/.test(j.signKeyHex)) throw new Error(`${path}: signKeyHex must be 64 hex characters`);
+    return { address: j.address, signer: buildBasicAccountSigner(j.signKeyHex), signKeyHex: j.signKeyHex };
+  }
+  return loadWalletExport(text);
 }

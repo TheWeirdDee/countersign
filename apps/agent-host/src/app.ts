@@ -2,6 +2,7 @@ import { Hono } from "hono";
 import { buildDirectoryResponse, DIRECTORY_PATH } from "@countersign/core";
 import { agentFor, agentKey, AGENT_NAMES } from "./agents";
 import { CARDS } from "./cards/index";
+import { mountQuote } from "./quote";
 
 export const app = new Hono();
 
@@ -31,6 +32,8 @@ app.get("*", async (c, next) => {
   }
   return next();
 });
+
+mountQuote(app);
 
 app.get("/", (c) =>
   c.json({

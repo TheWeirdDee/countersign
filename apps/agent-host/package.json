@@ -9,7 +9,9 @@
     "build": "node build.mjs"
   },
   "dependencies": {
+    "@countersign/agent": "workspace:*",
     "@countersign/core": "workspace:*",
+    "@countersign/verify": "workspace:*",
     "hono": "4.10.7"
   },
   "devDependencies": {
