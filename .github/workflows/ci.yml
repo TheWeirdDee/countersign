@@ -1,0 +1,66 @@
+name: CI and deploy
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      only:
+        description: "Deploy only this project (agents, console, store, pay); empty = all"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Unit tests
+        run: pnpm exec vitest run
+      - name: Typecheck
+        run: |
+          for d in packages/core packages/agent packages/verify packages/db apps/agent-host apps/store apps/facilitator apps/console; do
+            echo "::group::$d"; (cd $d && pnpm exec tsc --noEmit -p .); echo "::endgroup::"
+          done
+
+  deploy:
+    needs: test
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: agents
+            project: prj_7eP1Sbrf9RZQer0yy7i9IeC10EHQ
+          - name: console
+            project: prj_yA72aNYitvwqgmgLvaDFrEehQr19
+          - name: store
+            project: prj_zVj2S2iRbxLcN8ZFWUFln11zxBjl
+          - name: pay
+            project: prj_3nxeuriGuHNqd0wgLi8zSEfQPmQx
+    env:
+      VERCEL_ORG_ID: team_DynDikINcNKt5d7S18IGTyz9
+      VERCEL_PROJECT_ID: ${{ matrix.project }}
+    steps:
+      - uses: actions/checkout@v4
+        if: inputs.only == '' || inputs.only == matrix.name
+      - name: Deploy ${{ matrix.name }} to Vercel (production)
+        if: inputs.only == '' || inputs.only == matrix.name
+        run: npx --yes vercel@54 deploy --prod --yes --token "${{ secrets.VERCEL_TOKEN }}"
