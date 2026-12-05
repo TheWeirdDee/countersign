@@ -30,7 +30,8 @@ export default function AgentsPage() {
       <h2 className="mb-2 mt-10 text-lg font-semibold">Check your agent</h2>
       <p className="mb-3 text-sm text-ink-2">Runs the same directory and Concordium checks a site would, so you can see which step is missing. The demo agents&rsquo; directories work here too.</p>
       <AgentCheck />
-      <p className="mt-6 text-sm">Full reference: <a className="text-accent underline" href="/docs#agents">For agent builders</a>.</p>
+      <p className="mt-6 text-sm">Prefer your Browser Wallet? <a className="text-accent underline" href="/app/owner">Sign in as an owner</a> to see your agents, where they were refused, and add one from the browser.</p>
+      <p className="mt-2 text-sm">Full reference: <a className="text-accent underline" href="/docs#agents">For agent builders</a>.</p>
     </div>
   );
 }

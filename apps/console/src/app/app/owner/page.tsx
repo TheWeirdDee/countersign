@@ -1,0 +1,124 @@
+import type { Metadata } from "next";
+import { explorerAccount } from "@countersign/core/explorer";
+import { Card, Chip, Empty, Eyebrow, Mono, PageTitle } from "@/components/ui";
+import { reasonTitle } from "@/components/step";
+import { currentOwner, ownerAgents, ownerInbox } from "@/lib/owner";
+import { OwnerSignIn, OwnerSignOut } from "./sign-in-client";
+import { SetupWizard } from "./setup-client";
+
+export const dynamic = "force-dynamic";
+export const metadata: Metadata = { title: "Your agents", description: "Agent owners: see your registered agents, where they were refused, and add a new agent with your Browser Wallet.", robots: { index: false } };
+
+export default async function OwnerPage() {
+  const owner = await currentOwner();
+  if (!owner)
+    return (
+      <div className="mx-auto max-w-3xl px-4 py-12 sm:px-6 md:py-16">
+        <PageTitle eyebrow="For agent owners" title="Your agents" sub="Sign in with the Concordium account that owns your agents. You'll see every agent registered to it, where sites refused them and why, and you can add a new agent from this page." />
+        <Card className="p-6">
+          <OwnerSignIn />
+          <p className="mt-4 text-xs text-muted">Testnet only. Signing in signs a one-time message with your wallet; it isn&rsquo;t a transaction and shares nothing but your account address.</p>
+        </Card>
+      </div>
+    );
+
+  const [{ agents, error }, inbox] = await Promise.all([ownerAgents(owner), ownerInbox(owner).catch(() => [])]);
+  return (
+    <div className="mx-auto max-w-5xl px-4 py-12 sm:px-6 md:py-16">
+      <PageTitle
+        eyebrow="For agent owners"
+        title="Your agents"
+        sub={
+          <>
+            Signed in as{" "}
+            <a className="text-accent underline" href={explorerAccount(owner)} target="_blank" rel="noreferrer">
+              <Mono>{owner}</Mono>
+            </a>
+          </>
+        }
+      >
+        <OwnerSignOut />
+      </PageTitle>
+
+      <section aria-labelledby="agents-h">
+        <Eyebrow>Registered on Concordium</Eyebrow>
+        <h2 id="agents-h" className="display mt-3 text-2xl">Agents</h2>
+        {error && <p className="mt-3 text-sm text-warn">The registry index didn&rsquo;t answer: {error}</p>}
+        {agents.length === 0 ? (
+          <div className="mt-4"><Empty>No agents are registered to this account yet. Add one below.</Empty></div>
+        ) : (
+          <ul className="mt-4 grid gap-3 md:grid-cols-2">
+            {agents.map((a) => (
+              <li key={a.tokenAddress}>
+                <Card className="p-5">
+                  <div className="flex items-start justify-between gap-3">
+                    <div>
+                      <p className="font-semibold">{a.name ?? `Agent #${a.tokenId}`}</p>
+                      <p className="mt-0.5 font-mono text-xs text-muted">{a.tokenAddress}</p>
+                    </div>
+                    {a.badgeValid ? <Chip tone="ok">Badge valid</Chip> : <Chip tone="warn">{a.badgeIssue ?? "Badge not valid"}</Chip>}
+                  </div>
+                  <dl className="mt-4 space-y-1 text-xs">
+                    <div className="flex gap-2"><dt className="w-20 shrink-0 text-muted">Status</dt><dd>{a.status}</dd></div>
+                    <div className="flex gap-2"><dt className="w-20 shrink-0 text-muted">Card</dt><dd className="break-anywhere">{a.agentUri ?? "not set"}</dd></div>
+                    <div className="flex gap-2"><dt className="w-20 shrink-0 text-muted">Pays from</dt><dd className="font-mono break-anywhere">{a.agentWallet ?? "not set"}</dd></div>
+                  </dl>
+                </Card>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section aria-labelledby="inbox-h" className="mt-16">
+        <Eyebrow>Last 7 days</Eyebrow>
+        <h2 id="inbox-h" className="display mt-3 text-2xl">Inbox: where your agents were refused</h2>
+        <p className="mt-2 max-w-2xl text-sm text-muted">Every refusal of your agents on sites that use this Countersign console, with the reason and the full trace.</p>
+        {inbox.length === 0 ? (
+          <div className="mt-4"><Empty>No refusals in the last 7 days.</Empty></div>
+        ) : (
+          <div className="panel mt-4 overflow-x-auto">
+            <table className="w-full min-w-[640px] text-sm">
+              <thead className="text-left text-xs text-muted">
+                <tr className="border-b border-line">
+                  <th className="px-4 py-2 font-medium">Time (UTC)</th>
+                  <th className="px-4 py-2 font-medium">Site</th>
+                  <th className="px-4 py-2 font-medium">Agent</th>
+                  <th className="px-4 py-2 font-medium">Request</th>
+                  <th className="px-4 py-2 font-medium">Why</th>
+                </tr>
+              </thead>
+              <tbody>
+                {inbox.map((r) => (
+                  <tr key={r.id} className="border-b border-line-2 last:border-b-0">
+                    <td className="px-4 py-2 tabular text-muted">
+                      {r.isDemo ? (
+                        <a className="text-accent hover:underline" href={`/app/sites/${r.site}/decisions/${r.id}`}>{r.receivedAt.slice(5, 19).replace("T", " ")}</a>
+                      ) : (
+                        r.receivedAt.slice(5, 19).replace("T", " ")
+                      )}
+                    </td>
+                    <td className="px-4 py-2">{r.siteName}</td>
+                    <td className="px-4 py-2">{r.agent ?? "—"}</td>
+                    <td className="px-4 py-2 font-mono text-xs">{r.method} {r.path}</td>
+                    <td className="px-4 py-2">
+                      <span className="text-ink">{r.status}</span> <span className="text-ink-2">{reasonTitle(r.reason)}</span>
+                      {r.ruleName && <span className="text-muted"> · {r.ruleName}</span>}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+
+      <section aria-labelledby="add-h" className="mt-16">
+        <Eyebrow>With your Browser Wallet</Eyebrow>
+        <h2 id="add-h" className="display mt-3 text-2xl">Add an agent</h2>
+        <p className="mb-4 mt-2 max-w-2xl text-sm text-muted">Each on-chain step is built by Concordium&rsquo;s Agent Registry for your account; your wallet shows it and submits it. Testnet transactions cost a little test CCD.</p>
+        <SetupWizard owner={owner} />
+      </section>
+    </div>
+  );
+}

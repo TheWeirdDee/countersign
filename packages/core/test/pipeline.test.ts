@@ -195,6 +195,19 @@ describe("verification pipeline: one row per reason", () => {
     const r = await verifyRequest(await req(), cfg, deps());
     expect([r.outcome, r.reason]).toEqual(["unverified", "registry_unavailable"]);
   });
+  it("falls back to the next reader (e.g. gRPC) when the first is unavailable", async () => {
+    class DownReader extends FixtureReader {
+      override async ownerOfKey(): Promise<never> {
+        throw new RegistryUnavailableError("mcp down");
+      }
+    }
+    class GrpcFixture extends FixtureReader {
+      override readonly source = "grpc" as const;
+    }
+    const r = await verifyRequest(await req(), cfg, { ...deps(), readers: [new DownReader(), new GrpcFixture()] });
+    expect([r.outcome, r.reason]).toEqual(["verified", "ok"]);
+    expect(r.checks.find((c) => c.step === "key_bound")?.source).toBe("grpc");
+  });
   it("allow_cached serves a recent good resolution when the registry is down, marked stale", async () => {
     const d = deps();
     expect((await verifyRequest(await req(), { ...cfg, cacheTtlSeconds: 10 }, d)).reason).toBe("ok");

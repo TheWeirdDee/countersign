@@ -374,7 +374,7 @@ export default function Home() {
             </div>
           </Feature>
           <Feature eyebrow="Your agent" title="Sign and pay with one call." sub="A CLI binds and registers your agent on Concordium. The SDK signs requests and pays within a budget. An MCP server does both for any MCP client." href="/app/agents" cta="Set up your agent">
-            <pre className="overflow-x-auto rounded-lg border border-line bg-canvas p-3 font-mono text-[11px] leading-5 text-ink-2">
+            <pre tabIndex={0} className="overflow-x-auto rounded-lg border border-line bg-canvas p-3 font-mono text-[11px] leading-5 text-ink-2">
               {`const f = createSignedFetch({ key, signatureAgent,
   payments: { scheme, budget: { maxPerRequest: { CCD: "0.05" } } } });
 await f("${STORE_URL}/api/stock?sku=NW-1001");`}

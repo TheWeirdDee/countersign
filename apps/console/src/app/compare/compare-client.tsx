@@ -73,9 +73,9 @@ export function CompareClient() {
                   {WHO[r.who]}
                   {r.step && <div className="mt-1 font-normal text-muted">{r.step.label}</div>}
                 </th>
-                {r.error || !r.step ? (
+                {r.error || !r.step || r.step.status == null ? (
                   <td colSpan={2} className="border-b border-line-2 px-3 py-3 text-bad">
-                    {r.error ?? "No result"}
+                    {r.error ?? r.step?.error ?? "No result"}
                   </td>
                 ) : (
                   <>

@@ -38,6 +38,10 @@ The first three are testnet transactions, and each hash is printed. You can look
 
 Check the result at [countersign-live.vercel.app/app/agents](https://countersign-live.vercel.app/app/agents).
 
+### Or in the browser
+
+[Your agents](https://countersign-live.vercel.app/app/owner) does steps 1 and 3 with the Concordium Browser Wallet: sign in with a signed message, create the key in the browser (it downloads as a JWK and never leaves your device), then approve the bind, register and pin-card transactions in your wallet. Each payload is built by the Agent Registry for your account and checked against the contract's schema before your wallet sees it. You still publish the key directory and Agent Card on your own host, and setting the payment wallet stays a CLI step (`pnpm countersign setup` skips everything already done). The same page lists your agents with a live badge check and every refusal of them in the last 7 days.
+
 ## 4. Sign requests
 
 ```ts

@@ -8,7 +8,7 @@ function Code({ title, children }: { title: string; children: string }) {
   return (
     <figure className="mt-3">
       <figcaption className="text-xs font-medium text-muted">{title}</figcaption>
-      <pre className="mt-1 overflow-x-auto rounded-md border border-line bg-surface p-3 text-[0.8125rem] leading-relaxed">
+      <pre tabIndex={0} className="mt-1 overflow-x-auto rounded-md border border-line bg-surface p-3 text-[0.8125rem] leading-relaxed">
         <code>{children.trim()}</code>
       </pre>
     </figure>

@@ -20,7 +20,7 @@ Concordium offers two ways to make them:
 
 Define a small `RegistryReader` interface ([`packages/core/src/registry/types.ts`](../../packages/core/src/registry/types.ts)) with `source: "mcp" | "grpc"`. The verifier takes an ordered list of readers.
 
-We ship one implementation, the MCP reader ([`packages/core/src/registry/mcp.ts`](../../packages/core/src/registry/mcp.ts)). It is the path Concordium documents and maintains, and it was confirmed live on testnet on 4 December 2026:
+The primary implementation is the MCP reader ([`packages/core/src/registry/mcp.ts`](../../packages/core/src/registry/mcp.ts)). It is the path Concordium documents and maintains, and it was confirmed live on testnet on 4 December 2026:
 
 - contract addresses CIS-8 `<12801,0>` and CIS-8004 `<12802,0>`;
 - the tool schemas.
@@ -29,7 +29,8 @@ Bindings count only when their status is `Active`. The reader tells "not found" 
 
 ## Consequences
 
-- The verifier is not tied to one transport. A gRPC reader can be added as a fallback without touching the pipeline.
-- Until then, the hosted MCP server is a dependency. If it is unreachable, sites fail closed with `registry_unavailable` by default, or opt into `allow_cached`, which keeps using cached results for up to 10 minutes.
+- The verifier is not tied to one transport.
+- Update, 5 December 2026: a gRPC reader ([`packages/verify/src/grpc-registry.ts`](../../packages/verify/src/grpc-registry.ts)) calls the two contracts directly through a Concordium node, using the schemas embedded in their modules, and reproduces the badge checks. Local mode uses it as the second reader, so the hosted MCP server is no longer a single point of failure. Checked live against the MCP reader for Ada, Bram, Cleo and the impostor key: all 14 compared fields matched. A unit test covers the fallback.
+- If both readers are unreachable, sites fail closed with `registry_unavailable` by default, or opt into `allow_cached`, which keeps using cached results for up to 10 minutes.
 - Results are cached for 60 seconds (positive) and 30 seconds (negative), so a revoked binding is seen within a minute.
 - Tests use a fixture reader that implements the same interface.

@@ -53,7 +53,7 @@ export function SiteHeader() {
 
 const COLS: Array<[string, Array<[string, string]>]> = [
   ["Product", [["Try it", "/try"], ["Compare", "/compare"], ["Demo console", `/app/sites/${DEMO_SITE}/traffic`], ["Demo store", STORE_URL]]],
-  ["Build", [["Add to your site", "/docs"], ["Set up your agent", "/app/agents"], ["Reason codes", `${REPO_URL}/blob/main/docs/reference/reason-codes.md`], ["Results", `${REPO_URL}/blob/main/RESULTS.md`]]],
+  ["Build", [["Add to your site", "/docs"], ["Set up your agent", "/app/agents"], ["Your agents (wallet)", "/app/owner"], ["Reason codes", `${REPO_URL}/blob/main/docs/reference/reason-codes.md`], ["Results", `${REPO_URL}/blob/main/RESULTS.md`]]],
   ["Project", [["Source (Apache-2.0)", REPO_URL], ["Architecture", `${REPO_URL}/blob/main/docs/architecture.md`], ["Path to mainnet", `${REPO_URL}/blob/main/docs/path-to-mainnet.md`], ["Security", `${REPO_URL}/blob/main/SECURITY.md`]]],
 ];
 

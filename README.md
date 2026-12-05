@@ -1,6 +1,6 @@
 # Countersign
 
-[![CI](https://github.com/TheWeirdDee/countersign/actions/workflows/ci.yml/badge.svg)](https://github.com/TheWeirdDee/countersign/actions/workflows/ci.yml) [![Licence: Apache-2.0](https://img.shields.io/badge/licence-Apache--2.0-blue.svg)](LICENSE)
+[![CI](https://github.com/TheWeirdDee/countersign/actions/workflows/ci.yml/badge.svg)](https://github.com/TheWeirdDee/countersign/actions/workflows/ci.yml) [![E2E](https://github.com/TheWeirdDee/countersign/actions/workflows/e2e.yml/badge.svg)](https://github.com/TheWeirdDee/countersign/actions/workflows/e2e.yml) [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/TheWeirdDee/countersign/badge)](https://scorecard.dev/viewer/?uri=github.com/TheWeirdDee/countersign) [![Licence: Apache-2.0](https://img.shields.io/badge/licence-Apache--2.0-blue.svg)](LICENSE)
 
 **Agent access control for websites and APIs.** Countersign lets your site allow, charge or block AI agents by the verified person who answers for them.
 
@@ -113,7 +113,7 @@ export const GET = withCountersign(localCountersign("my-site"), async (req, { co
 
 **Express:** `app.use("/api", countersignExpress(localCountersign("my-site")))`, from `@countersign/verify/express`.
 
-**Cloudflare Worker** (remote mode, no database on your side): [`examples/worker/`](examples/worker/) puts Countersign in front of any origin. Each request is checked by the console's `POST /api/v1/verify` with a site API key. The Worker typechecks in CI but is not deployed for the demo.
+**Cloudflare Worker** (remote mode, no database on your side): [`examples/worker/`](examples/worker/) puts Countersign in front of any origin. Each request is checked by the console's `POST /api/v1/verify` with a site API key. It was run in `workerd` (`wrangler dev`) in front of the live store, with the results in its README; it isn't deployed to a Cloudflare account for the demo.
 
 Rules (allow, charge, rate-limit, require an owner proof, ban an owner) are set in the console with a dry run against recent traffic. Refusals are `application/problem+json` with a stable [reason code](docs/reference/reason-codes.md). Quickstart: [docs/quickstart-site.md](docs/quickstart-site.md).
 
@@ -129,6 +129,10 @@ pnpm countersign setup --name my-agent --owner ./owner-wallet.json \
 ```
 
 `setup` binds the key to your account (CIS-8), writes the Agent Card, registers the agent (CIS-8004), sets its payment wallet and checks the badge, all as testnet transactions. Then sign requests with `createSignedFetch()` from `@countersign/agent`, with an optional wallet and budget for x402 prices. Any MCP client can do the same through [`packages/mcp`](packages/mcp/src/server.ts) (`countersigned_fetch`). Guide: [docs/quickstart-agent.md](docs/quickstart-agent.md), and on the live site, [Set up your agent](https://countersign-live.vercel.app/app/agents).
+
+**In the browser:** [Your agents](https://countersign-live.vercel.app/app/owner) signs you in with the Concordium Browser Wallet (a signed message, not a transaction). It lists the agents your account owns with a live badge check, shows every refusal of your agents in the last 7 days with the reason, and adds an agent step by step: the key is made in your browser and each on-chain step is built by the Agent Registry and submitted by your wallet. Setting the payment wallet still needs the CLI, because it needs a raw account signature that the Browser Wallet doesn't produce.
+
+**Example agents:** [`examples/agents/`](examples/agents/) has Ada (pays for stock), Bram (rate-limited with his owner), Cleo (pays another agent) and an impostor (refused), each runnable with `pnpm start`. The MCP server was exercised with MCP Inspector; see [docs/reference/mcp.md](docs/reference/mcp.md).
 
 The demo's Ada plans purchases with a language model (any OpenAI-compatible endpoint; the demo uses `openai/gpt-oss-120b` on Groq). She reads the catalogue, pays for live stock checks and places an order. Try it at [/try](https://countersign-live.vercel.app/try).
 
@@ -170,6 +174,8 @@ Details, the verification steps and the data model: [docs/architecture.md](docs/
 | `apps/facilitator` | x402 facilitator for Concordium (sponsored transfers) |
 | `apps/agent-host` | Demo agents' key directories, Agent Cards and Ada's paid `/quote` |
 | `examples/worker` | Cloudflare Worker reverse proxy in remote mode |
+| `examples/agents` | Four runnable example agents |
+| `e2e` | Playwright and axe checks against the live deployment (`pnpm e2e`) |
 
 ## Limits
 
@@ -179,6 +185,9 @@ Details, the verification steps and the data model: [docs/architecture.md](docs/
 - An owner can open another account from the same identity, so a ban costs them a new account. Evading it again costs a new identity.
 - The Web Bot Auth draft may change. Countersign follows draft-ietf-webbotauth-httpsig-protocol-01.
 - The owner attribute proof (over 18) is implemented but was not tested end to end with a Browser Wallet identity before submission.
+- The browser owner pages were tested with signatures made by the SDK and with the payloads checked against each contract's schema, but not yet clicked through with a real Browser Wallet.
+- Stablecoin PLTs (USDR, EURR) are supported but the demo charges in CCD: we found no way to get testnet units ([ADR 0004](docs/decisions/0004-asset.md)).
+- Sites are onboarded by the operator (`pnpm seed`, [`apps/console/scripts/create-api-key.ts`](apps/console/scripts/create-api-key.ts)); there is no self-serve site sign-up yet.
 - The code has not had an external security review.
 
 ## Path to mainnet

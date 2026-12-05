@@ -12,7 +12,8 @@
     "./pg": "./src/pg-store.ts",
     "./node": "./src/node-fetch.ts",
     "./remote": "./src/remote.ts",
-    "./local": "./src/local.ts"
+    "./local": "./src/local.ts",
+    "./grpc": "./src/grpc-registry.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit"
@@ -21,7 +22,8 @@
     "@countersign/core": "workspace:*",
     "@countersign/db": "workspace:*",
     "@x402/core": "2.33.0",
-    "undici": "7.16.0"
+    "undici": "7.16.0",
+    "@concordium/web-sdk": "12.1.0"
   },
   "peerDependencies": {
     "hono": ">=4"

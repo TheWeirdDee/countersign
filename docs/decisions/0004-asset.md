@@ -8,6 +8,12 @@ x402 on Concordium (`@x402/concordium`, scheme `exact`) supports CCD and protoco
 
 During the build we found no documented way to obtain testnet USDR or EURR units for the demo's agent wallets. Test CCD is available to every testnet account from the Browser Wallet.
 
+What we checked on 5 December 2026:
+
+- `getTokenList` on a testnet node lists 33 PLTs, including `USDR` and `EURR`. They exist, but only each token's governance account can mint, and StablR publishes no testnet faucet.
+- The only Concordium testnet stablecoin faucet we found is [EUROe's](https://concordium-faucet-dev.euroe.com). EUROe is a CIS-2 smart-contract token, not a PLT. The x402 `exact` scheme's token payment is a PLT `tokenUpdate` transaction, so EUROe can't be used with it.
+- Creating our own PLT needs a chain-level update, which is not open to ordinary testnet accounts.
+
 ## Decision
 
 The demo charges in CCD: 0.01 CCD per live stock check at Northwind, and 0.02 CCD per quote from Ada. Settlement uses sponsored transactions, so a sponsor account pays the transaction fee and the agent pays only the price.

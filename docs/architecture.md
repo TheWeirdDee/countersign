@@ -52,7 +52,7 @@ flowchart TB
 7. **Agent Card.** The card at the registered URI must hash to the on-chain value, and its `web-bot-auth` endpoint must be the `Signature-Agent` URL.
 8. **Badge.** `check_badge` must report the badge valid.
 
-Positive results are cached for 60 seconds, and negative ones for 30. If the registry is unreachable the default is to fail closed (`registry_unavailable`). A site can opt into `allow_cached`, which keeps using a cached result for up to 10 minutes.
+Registry reads go to the Agent Registry MCP server first and fall back to direct gRPC contract calls ([`packages/verify/src/grpc-registry.ts`](../packages/verify/src/grpc-registry.ts)) when it is unreachable. Positive results are cached for 60 seconds, and negative ones for 30. If the registry is unreachable the default is to fail closed (`registry_unavailable`). A site can opt into `allow_cached`, which keeps using a cached result for up to 10 minutes.
 
 Then **policy** ([`packages/core/src/policy.ts`](../packages/core/src/policy.ts)) runs:
 

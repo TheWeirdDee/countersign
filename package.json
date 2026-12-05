@@ -15,9 +15,12 @@
     "seed": "cd apps/console && node --env-file=../../.env.local --import tsx scripts/seed.ts",
     "measure": "cd apps/console && node --env-file=../../.env.local --import tsx scripts/measure.ts",
     "gen:reasons": "tsx scripts/gen-reason-codes.ts",
-    "countersign": "node --env-file-if-exists=.env.local --import tsx packages/agent/src/cli.ts"
+    "countersign": "node --env-file-if-exists=.env.local --import tsx packages/agent/src/cli.ts",
+    "e2e": "playwright test"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.65.2",
     "@types/node": "^22.20.7",
     "tsx": "4.21.0",
     "typescript": "5.9.3",

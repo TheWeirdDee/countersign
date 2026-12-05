@@ -192,7 +192,7 @@ export default async function DecisionPage({ params }: { params: Promise<{ site:
         {d.rawSignatureHeaders && (
           <details className="mt-3">
             <summary className="cursor-pointer text-sm text-accent">Raw signature headers (signature bytes shortened)</summary>
-            <pre className="mt-2 overflow-x-auto rounded-md border border-line bg-surface p-3 text-xs">{Object.entries(d.rawSignatureHeaders).map(([k, v]) => `${k}: ${v}`).join("\n")}</pre>
+            <pre tabIndex={0} className="mt-2 overflow-x-auto rounded-md border border-line bg-surface p-3 text-xs">{Object.entries(d.rawSignatureHeaders).map(([k, v]) => `${k}: ${v}`).join("\n")}</pre>
           </details>
         )}
         <p className="mt-3 text-sm">
