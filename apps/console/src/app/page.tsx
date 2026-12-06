@@ -247,7 +247,7 @@ export default function Home() {
             <p className="mt-3 text-sm text-ink-2">A copy of Ada&rsquo;s badge, signed with someone else&rsquo;s key.</p>
             <p className="mt-4 font-mono text-sm text-warn">check_badge → valid · request allowed</p>
           </div>
-          <div className="panel border-accent/30 p-6">
+          <div className="panel p-6">
             <p className="eyebrow !text-[10px]">Countersign</p>
             <p className="mt-3 text-sm text-ink-2">The same request. The signature is checked against the key bound to Ada&rsquo;s owner on Concordium.</p>
             <p className="mt-4 font-mono text-sm text-bad">403 bad_signature · refused</p>
@@ -648,7 +648,7 @@ await f("${STORE_URL}/api/stock?sku=NW-1001");`}
 
 function OwnerGroup({ owner, agents, banned }: { owner: string; agents: string[]; banned?: boolean }) {
   return (
-    <div className={cx("rounded-xl border p-5", banned ? "border-bad/30 bg-bad-soft/40" : "border-ok/25 bg-ok-soft/40")}>
+    <div className={cx("rounded-xl border p-5", "border-line bg-surface")}>
       <div className="flex items-center justify-between gap-3">
         <div>
           <p className="eyebrow !text-[10px]">Owner</p>
@@ -699,7 +699,7 @@ function Feature({ eyebrow, title, sub, href, cta, children }: { eyebrow: string
 
 function Stat({ label, value, note, highlight }: { label: string; value: string; note: string; highlight?: boolean }) {
   return (
-    <div className={cx("rounded-2xl border p-6", highlight ? "border-accent/35 bg-accent-soft/60" : "border-line bg-surface")}>
+    <div className={cx("rounded-2xl border p-6", "border-line bg-surface")}>
       <p className="text-sm text-ink-2">{label}</p>
       <p className="display mt-5 text-4xl tabular">{value}</p>
       <p className="mt-4 border-t border-line pt-4 text-xs leading-relaxed text-muted">{note}</p>

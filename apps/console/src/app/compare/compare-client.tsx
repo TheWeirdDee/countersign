@@ -66,7 +66,7 @@ export function CompareClient() {
       {(ada || evil) && (
         <div className="mt-6 grid gap-3 md:grid-cols-2" aria-live="polite">
           {ada && (
-            <Card className={`p-4 ${ada.status! < 400 ? "border-ok/30" : "border-bad/30"}`}>
+            <Card className="p-4">
               <p className="text-base font-semibold">{ada.status! < 400 ? "Ada allowed" : "Ada refused"}</p>
               <p className="mt-1 text-sm text-ink-2">
                 {ada.status! < 400
@@ -77,7 +77,7 @@ export function CompareClient() {
             </Card>
           )}
           {evil && (
-            <Card className={`p-4 ${evil.status! >= 400 ? "border-ok/30" : "border-bad/30"}`}>
+            <Card className="p-4">
               <p className="text-base font-semibold">{evil.status! >= 400 ? "Copied badge refused" : "Copied badge let in"}</p>
               <p className="mt-1 text-sm text-ink-2">
                 {evil.baseline?.verdict === "allowed" ? "The badge lookup alone accepted it. " : ""}

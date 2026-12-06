@@ -40,7 +40,7 @@ export default function DocsPage() {
           ["#local", "Run the demo locally", "You want the whole system on your machine: store, console, agents."],
           ["/guide", "Read the guide", "New here? The whole flow end to end: demo, wallet, agent, age proof, your own API."],
         ].map(([h, t, d]) => (
-          <a key={h} href={h} className="panel block p-4 hover:border-accent/50">
+          <a key={h} href={h} className="panel block p-4 hover:bg-raised">
             <p className="font-semibold text-ink">{t} →</p>
             <p className="mt-1 text-sm text-muted">{d}</p>
           </a>

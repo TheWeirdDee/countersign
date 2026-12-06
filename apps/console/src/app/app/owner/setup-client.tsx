@@ -253,7 +253,7 @@ export function SetupWizard({ owner }: { owner: string }) {
 
       <div role="status" aria-live="polite" className="pointer-events-none fixed inset-x-4 bottom-4 z-50 flex justify-end">
         {(busy || err || ok) && (
-          <div className={cx("pointer-events-auto max-w-md rounded-lg border bg-raised px-4 py-3 text-sm shadow-lg", err ? "border-bad/50 text-bad" : busy ? "border-line text-ink" : "border-ok/50 text-ok")}>
+          <div className={cx("pointer-events-auto max-w-md rounded-lg border bg-raised px-4 py-3 text-sm shadow-lg", err ? "border-bad/50 text-bad" : busy ? "border-line text-ink" : "border-line text-ok")}>
             <p className="text-xs text-muted">Step {at}</p>
             <p className="mt-0.5">{busy || err || ok}</p>
             {!busy && (
@@ -276,7 +276,7 @@ function Why({ children }: { children: React.ReactNode }) {
 function Note({ busy, err, ok }: { busy: string; err: string; ok: string }) {
   if (!busy && !err && !ok) return null;
   return (
-    <p className={cx("mt-3 rounded-md border px-3 py-2 text-sm", err ? "border-bad/40 text-bad" : ok && !busy ? "border-ok/40 text-ok" : "border-line text-ink-2")}>
+    <p className={cx("mt-3 rounded-md border px-3 py-2 text-sm", err ? "border-bad/40 text-bad" : ok && !busy ? "border-line text-ok" : "border-line text-ink-2")}>
       {busy ? (
         <>
           <span aria-hidden="true" className="mr-2 inline-block h-3 w-3 animate-spin rounded-full border-2 border-ink/30 border-t-ink align-[-2px]" />
@@ -291,7 +291,7 @@ function Note({ busy, err, ok }: { busy: string; err: string; ok: string }) {
 
 function Step({ n, title, done, children }: { n: number; title: string; done: boolean; children: React.ReactNode }) {
   return (
-    <Card className={cx("p-5 text-sm text-ink-2", done && "border-ok/30")}>
+    <Card className={"p-5 text-sm text-ink-2"}>
       <div className="mb-2 flex items-center gap-3">
         <span aria-hidden="true" className={cx("flex h-7 w-7 items-center justify-center rounded-full border font-mono text-xs", done ? "border-ok/40 text-ok" : "border-line text-muted")}>{done ? "✓" : n}</span>
         <h3 className="text-[15px] font-semibold text-ink">{title}</h3>

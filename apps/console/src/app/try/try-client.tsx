@@ -62,10 +62,10 @@ export function TryClient() {
     <>
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
         {(Object.keys(SCENARIOS) as Scenario[]).map((k) => (
-          <Card key={k} className={`flex flex-col gap-3 p-4 ${k === "compare" ? "border-accent/40" : ""}`}>
+          <Card key={k} className="flex flex-col gap-3 p-4">
             <div className="flex items-center justify-between gap-2">
               <h2 className="font-semibold">{SCENARIOS[k].title}</h2>
-              {SCENARIOS[k].note && <span className="rounded-full border border-accent/40 px-2 py-0.5 text-[11px] text-accent">{SCENARIOS[k].note}</span>}
+              {SCENARIOS[k].note && <span className="rounded-full bg-accent-soft px-2 py-0.5 text-[11px] text-accent">{SCENARIOS[k].note}</span>}
             </div>
             <p className="flex-1 text-sm text-ink-2">{SCENARIOS[k].blurb}</p>
             {k === "plan" && (
