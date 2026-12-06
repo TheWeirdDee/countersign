@@ -167,6 +167,7 @@ export function SetupWizard({ owner }: { owner: string }) {
         <p>Your agent&rsquo;s key signs a statement naming your account; your wallet submits it. Sites can then trace the key to you.</p>
         {boundElsewhere && <p className="mt-2 text-bad">This key is bound to another account ({status!.boundTo}). Use a new key.</p>}
         <Button className="mt-3" onClick={bind} disabled={!jwk || !!busy || bound || boundElsewhere || !status}>Bind with my wallet</Button>
+        {!bound && <Why>{!jwk ? "Create or load a key in step 1 first." : !status ? "Press “Check what’s already on Concordium” in step 2 first." : null}</Why>}
         <Tx hash={txs.bind} />
         {at === 3 && <Note busy={busy} err={err} ok={ok} />}
       </Step>
@@ -174,6 +175,7 @@ export function SetupWizard({ owner }: { owner: string }) {
       <Step n={4} title="Register the agent (CIS-8004)" done={registered}>
         <p>Mints your agent&rsquo;s registry entry, pointing at the bound key.</p>
         <Button className="mt-3" onClick={register} disabled={!bound || registered || !!busy}>Register with my wallet</Button>
+        {!registered && !bound && <Why>Bind the key in step 3 first.</Why>}
         <Tx hash={txs.register} />
         {registered && <p className="mt-2 font-mono text-xs text-muted">Token {status!.agent!.tokenAddress} (#{status!.agent!.tokenId})</p>}
         {at === 4 && <Note busy={busy} err={err} ok={ok} />}
@@ -185,6 +187,15 @@ export function SetupWizard({ owner }: { owner: string }) {
           <code className="font-mono">buildDirectoryResponse([key], host)</code> from <code className="font-mono">@countersign/agent</code> (it must be signed fresh, so it runs on your server). Then publish the Agent Card below, byte for byte.
         </p>
         <Button className="mt-3" onClick={buildCard} disabled={!registered || !name || !origin.startsWith("https://") || !!busy}>Build my Agent Card</Button>
+        <Why>
+          {!registered
+            ? "Register the agent in step 4 first."
+            : !name
+              ? "Type an agent name in step 2."
+              : !origin.startsWith("https://")
+                ? "Type your agent's host in step 2, starting with https:// (for example https://my-agent.example.com). It must be a site you control: steps 5 and 6 publish two files there."
+                : null}
+        </Why>
         {card && (
           <div className="mt-3 space-y-2">
             <pre tabIndex={0} className="max-h-56 overflow-auto rounded-md border border-line bg-canvas p-3 font-mono text-[11px] text-ink-2">{card.cardBytes}</pre>
@@ -200,13 +211,20 @@ export function SetupWizard({ owner }: { owner: string }) {
       <Step n={6} title="Pin the card on-chain" done={pinned}>
         <p>Once {cardUrl || "your card URL"} serves exactly these bytes, your wallet records the URL and its hash on Concordium.</p>
         <Button className="mt-3" onClick={pin} disabled={!card || pinned || !!busy}>Pin with my wallet</Button>
+        {!pinned && !card && <Why>Build the Agent Card in step 5 and publish it at your card URL first.</Why>}
         <Tx hash={txs.set_uri} />
         {at === 6 && <Note busy={busy} err={err} ok={ok} />}
       </Step>
 
       <Step n={7} title="Payment wallet (for paid pages)" done={!!status?.agent?.agentWallet}>
+        {status?.agent?.agentWallet && (
+          <p className="mb-2 text-ok">
+            Set: your agent pays from <span className="font-mono">{status.agent.agentWallet.slice(0, 4)}…{status.agent.agentWallet.slice(-4)}</span>
+            {status.agent.agentWallet === owner ? " (your own account, set at registration)" : ""}. Nothing to do unless you want a different account.
+          </p>
+        )}
         <p>
-          Setting the account your agent pays from needs that account&rsquo;s raw signature, which the Browser Wallet doesn&rsquo;t produce. Run it once from a clone of the repository with an exported key:{" "}
+          Choosing a different payment account needs that account&rsquo;s raw signature, which the Browser Wallet doesn&rsquo;t produce. Run it once from a clone of the repository with an exported key:{" "}
           <code className="font-mono break-anywhere">pnpm countersign setup --name {(name || "my-agent").toLowerCase().replace(/[^a-z0-9-]+/g, "-")} --owner ./owner-wallet.json --signature-agent {signatureAgent || "<url>"} --card-url {cardUrl || "<url>"} --card-out ./agent-card.ts</code>. It skips every step already done. Agents without a payment wallet are still verified; they just can&rsquo;t pay where a site requires it.
         </p>
         {at === 7 && <Note busy={busy} err={err} ok={ok} />}
@@ -240,6 +258,11 @@ export function SetupWizard({ owner }: { owner: string }) {
       </div>
     </div>
   );
+}
+
+function Why({ children }: { children: React.ReactNode }) {
+  if (!children) return null;
+  return <p className="mt-2 text-xs text-warn">{children}</p>;
 }
 
 function Note({ busy, err, ok }: { busy: string; err: string; ok: string }) {

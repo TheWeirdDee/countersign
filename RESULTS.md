@@ -43,3 +43,17 @@ Check time is Countersign's own processing time recorded in each decision (signa
 | Friction points reported | 12, all wording, ordering or missing hints |
 
 The main ones: how to use a site slug other than `my-api` was only in the troubleshooting table; the run block mixed setup with two terminals; `pnpm migrate` printed nothing; port 8787 is also `wrangler dev`'s default; the multi-line env example was bash-only. All were fixed in the following commit. A trial with a human developer outside the project is still to do; it's the first step of the pilot in [path-to-mainnet.md](docs/path-to-mainnet.md).
+
+## Owner page with a real Browser Wallet
+
+6 December 2026, by the project owner in Chrome with the Concordium Browser Wallet on testnet.
+
+| Step | Result |
+|---|---|
+| Sign in by signing a message | worked |
+| Create an agent key in the browser | worked (key downloaded as a JWK file) |
+| Bind the key to the account (CIS-8) | worked after two fixes found in this run (below) |
+| Register the agent (CIS-8004) | worked: agent #1808, token `JyP9UBwdd1LrVUuFYZzJd`, owner `4CjZ…Rwvd`, status Active, checked with `agent_of` |
+| Publish and pin the Agent Card (steps 5–6) | not done: needs a host the owner controls |
+
+Problems this run found, all fixed the same day: the page gave no visible feedback after a button press; the wallet's "Another prompt is already open" and "Site is not whitelisted" errors were shown raw; the page didn't reconnect the wallet before sending a transaction, so a sign-in that outlived the wallet's connection failed; disabled buttons didn't say why.
