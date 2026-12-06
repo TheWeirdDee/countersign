@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { Button, Chip } from "@/components/ui";
+import { explainWalletError } from "@/app/app/owner/wallet";
 
 type State = { kind: "idle" } | { kind: "busy"; msg: string } | { kind: "ok"; expiresAt: string } | { kind: "error"; msg: string };
 
@@ -24,7 +25,7 @@ export function ProveClient({ site, owner, attribute }: { site: string; owner: s
       if (r.ok) setS({ kind: "ok", expiresAt: r.expiresAt! });
       else setS({ kind: "error", msg: r.why ?? r.error ?? "The proof wasn't accepted." });
     } catch (e) {
-      setS({ kind: "error", msg: (e as Error).message || "The wallet request was cancelled." });
+      setS({ kind: "error", msg: explainWalletError(e) });
     }
   }
   return (

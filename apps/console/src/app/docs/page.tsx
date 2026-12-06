@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Card, PageTitle } from "@/components/ui";
 import { CONSOLE_URL, REPO_URL } from "@/lib/site-url";
+import { LINKS } from "@/lib/links";
 
 export const metadata: Metadata = { title: "Docs", description: "Protect an API with Countersign, set up an agent, or run the demo locally. Hono, Express, Next.js, Cloudflare Worker and remote mode." };
 
@@ -19,6 +20,7 @@ const TOC = [
   ["protect", "Start: protect an API"],
   ["agent-start", "Start: set up an agent"],
   ["local", "Start: run the demo locally"],
+  ["resources", "Resources: all links"],
   ["how", "How a check works"],
   ["node", "Node: Hono, Express, Next.js"],
   ["remote", "Remote mode and Cloudflare Workers"],
@@ -31,11 +33,12 @@ export default function DocsPage() {
   return (
     <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 md:py-16">
       <PageTitle eyebrow="Docs" title="Get started" sub="Pick where you're starting from. Everything here runs on Concordium testnet, from a clone of the repository: the packages aren't on npm yet." />
-      <div className="mb-10 grid gap-3 md:grid-cols-3">
+      <div className="mb-10 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {[
           ["#protect", "Protect an API", "You run an API and want verified agents in, with your rules. About 10 minutes."],
           ["#agent-start", "Set up an agent", "You build an agent and want sites to let it in, and to pay where they charge."],
           ["#local", "Run the demo locally", "You want the whole system on your machine: store, console, agents."],
+          ["#resources", "All links", "Every live page, API, on-chain receipt and code path in one list."],
         ].map(([h, t, d]) => (
           <a key={h} href={h} className="panel block p-4 hover:border-accent/50">
             <p className="font-semibold text-ink">{t} →</p>
@@ -135,6 +138,25 @@ pnpm check
               <a className="text-accent underline" href={`${REPO_URL}#run-it-locally`}>Run it locally</a>. To look around without running anything, use{" "}
               <a className="text-accent underline" href="/compare">Compare</a> and <a className="text-accent underline" href="/try">Try it</a>.
             </p>
+          </section>
+
+          <section id="resources" aria-labelledby="resources-h" className="scroll-mt-20">
+            <h2 id="resources-h" className="text-xl font-semibold">Resources: all links</h2>
+            <p className="mt-2 text-ink-2">Every live page, API, on-chain receipt and the main code paths. Also in the README under <a className="text-accent underline" href={`${REPO_URL}#all-links`}>All links</a>.</p>
+            <div className="mt-4 grid gap-6 sm:grid-cols-2">
+              {LINKS.map(([group, items]) => (
+                <div key={group}>
+                  <h3 className="text-sm font-semibold text-ink">{group}</h3>
+                  <ul className="mt-2 space-y-1 text-sm">
+                    {items.map(([t, u]) => (
+                      <li key={u}>
+                        <a className="text-accent hover:underline" href={u}>{t}</a>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </div>
           </section>
 
           <h2 className="border-t border-line pt-8 text-sm font-medium uppercase tracking-wide text-muted">Reference</h2>
