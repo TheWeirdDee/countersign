@@ -151,10 +151,18 @@ export function SetupWizard({ owner }: { owner: string }) {
       <Step n={2} title="Name and home" done={!!(jwk && name && origin.startsWith("https://"))}>
         <p>Where your agent&rsquo;s key directory and card will be served. Use a host you control; you&rsquo;ll publish two files there.</p>
         <div className="mt-3 grid gap-3 sm:grid-cols-2">
-          <Field label="Agent name" value={name} onChange={setName} placeholder="My shopping agent" />
-          <Field label="Agent host (https)" value={base} onChange={setBase} placeholder="https://my-agent.example" />
+          <Field label="Agent name" value={name} onChange={setName} placeholder="e.g. My shopping agent" required />
+          <Field
+            label="Agent host"
+            value={base}
+            onChange={setBase}
+            placeholder="e.g. https://agent.yourdomain.com"
+            required
+            hint="A real website you control, starting with https://. Steps 5 and 6 publish two files there; a made-up address can't pass step 6."
+            invalid={base && !/^https:\/\/[^/\s]+\.[^/\s]+/.test(base.trim()) ? "Must start with https:// and be a full host name, e.g. https://agent.yourdomain.com" : undefined}
+          />
           <div className="sm:col-span-2">
-            <Field label="What it does (optional)" value={description} onChange={setDescription} placeholder="Buys workshop supplies within a budget." />
+            <Field label="What it does" value={description} onChange={setDescription} placeholder="Buys workshop supplies within a budget." />
           </div>
         </div>
         {origin && <p className="mt-2 font-mono text-xs text-muted break-anywhere">Key directory: {signatureAgent}<br />Agent Card: {cardUrl}</p>}
@@ -294,11 +302,22 @@ function Step({ n, title, done, children }: { n: number; title: string; done: bo
   );
 }
 
-function Field({ label, value, onChange, placeholder }: { label: string; value: string; onChange: (v: string) => void; placeholder?: string }) {
+function Field({ label, value, onChange, placeholder, required, hint, invalid }: { label: string; value: string; onChange: (v: string) => void; placeholder?: string; required?: boolean; hint?: string; invalid?: string }) {
   return (
     <label className="block">
-      <span className="text-xs text-muted">{label}</span>
-      <input value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} className="mt-1 block min-h-11 w-full rounded-md border border-line bg-canvas px-3 text-sm text-ink placeholder:text-muted/70" />
+      <span className="text-xs text-ink-2">
+        {label} {required ? <span className="text-warn">(required)</span> : <span className="text-muted">(optional)</span>}
+      </span>
+      <input
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder={placeholder}
+        required={required}
+        aria-required={required}
+        aria-invalid={!!invalid}
+        className={cx("mt-1 block min-h-11 w-full rounded-md border bg-canvas px-3 text-sm text-ink placeholder:italic placeholder:text-muted/50", invalid ? "border-bad/60" : "border-line")}
+      />
+      {invalid ? <span className="mt-1 block text-xs text-bad">{invalid}</span> : hint ? <span className="mt-1 block text-xs text-muted">{hint}</span> : null}
     </label>
   );
 }

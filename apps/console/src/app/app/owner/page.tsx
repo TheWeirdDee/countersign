@@ -84,6 +84,18 @@ export default async function OwnerPage() {
         )}
       </section>
 
+      <section aria-labelledby="proof-h" className="mt-16">
+        <Eyebrow>Owner proof</Eyebrow>
+        <h2 id="proof-h" className="display mt-3 text-2xl">Prove your age for a site</h2>
+        <p className="mt-2 max-w-2xl text-sm text-muted">
+          Some sites only let an agent use restricted pages once its owner has proved they are 18 or older. The proof comes from your Concordium identity; the site learns only
+          yes or no.
+        </p>
+        <a className="mt-4 inline-flex min-h-11 items-center rounded-md border border-line bg-raised px-4 text-sm font-medium hover:bg-line-2" href={`/prove/northwind?owner=${owner}`}>
+          Prove for the Northwind demo store as {owner.slice(0, 4)}…{owner.slice(-4)}
+        </a>
+      </section>
+
       <section aria-labelledby="inbox-h" className="mt-16">
         <Eyebrow>Last 7 days</Eyebrow>
         <h2 id="inbox-h" className="display mt-3 text-2xl">Inbox: where your agents were refused</h2>

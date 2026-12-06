@@ -23,7 +23,7 @@ export async function ensureConnected(account?: string): Promise<string[]> {
   const accounts = await wallet.requestAccounts();
   if (account && !accounts.includes(account))
     throw new Error(
-      `The wallet hasn't connected the account ${short(account)} to this site${accounts.length ? ` (connected: ${accounts.map(short).join(", ")})` : ""}. In the wallet's settings for connected sites, connect ${short(account)} to countersign-live.vercel.app, then press the button again.`,
+      `The wallet hasn't connected the account ${short(account)} to this site${accounts.length ? ` (connected: ${accounts.map(short).join(", ")})` : ""}. Open the wallet, switch to ${short(account)}, and connect it to this site when the wallet offers to (or remove this site from the wallet's connected sites, then press the button again and tick ${short(account)} in the connection request).`,
     );
   return accounts;
 }
