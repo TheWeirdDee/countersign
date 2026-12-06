@@ -39,9 +39,13 @@ pgdata/
 *.mov
 *.webm
 *.mkv
-/video/
 .DS_Store
 
 # Cloudflare Worker local secrets
 .dev.vars
 .wrangler/
+
+# demo video: generated media (screens, voice, renders)
+video/public/shots/
+video/public/voice/
+video/out/
