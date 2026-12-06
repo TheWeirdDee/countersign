@@ -30,3 +30,16 @@ Measured 2026-12-05T09:11:57.027Z against the live demo store (https://northwind
 | Price above the agent's per-request cap | refused by the agent before any payment was signed (price 0.01 CCD exceeds maxPerRequest 0.001) |
 
 Check time is Countersign's own processing time recorded in each decision (signature, key directory, Concordium lookups from cache, policy, hash-chain append), not network round trip.
+
+## Onboarding trial: protect one endpoint from a clean clone
+
+6 December 2026, commit `c88d493`. A Claude agent with no knowledge of the project, not a human developer, followed only the README's "Start here" and [`examples/protect-hono`](examples/protect-hono/README.md) in a fresh clone on Windows (Git Bash, Node 24), with its own Postgres URL.
+
+| Measure | Result |
+|---|---|
+| Reached the documented `pnpm check` output | yes, first try, line for line |
+| Clone to first refused request | about 1.5 minutes (install 26 s, migrate 5 s, first check 11 s) |
+| Commands that failed | none |
+| Friction points reported | 12, all wording, ordering or missing hints |
+
+The main ones: how to use a site slug other than `my-api` was only in the troubleshooting table; the run block mixed setup with two terminals; `pnpm migrate` printed nothing; port 8787 is also `wrangler dev`'s default; the multi-line env example was bash-only. All were fixed in the following commit. A trial with a human developer outside the project is still to do; it's the first step of the pilot in [path-to-mainnet.md](docs/path-to-mainnet.md).

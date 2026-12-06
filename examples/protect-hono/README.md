@@ -4,7 +4,7 @@ From a clean clone to a refused request and an accepted one, on Concordium testn
 
 ## Before you start
 
-- Node 22 and pnpm 11.
+- Node 22 or later, and pnpm 11.
 - A Postgres 16 database you can write to. Neon's free plan works.
 - For the accepted request (step 3 below): a registered agent of your own. See [docs/quickstart-agent.md](../../docs/quickstart-agent.md). Steps 1 and 2 work without one.
 
@@ -12,18 +12,40 @@ The Countersign packages are workspace packages, not on npm yet, so this runs in
 
 ## Run it
 
+Commands are for bash (on Windows, Git Bash). A PowerShell version of the one line that differs is below.
+
+**Setup, once**, from wherever you keep code:
+
 ```
 git clone https://github.com/TheWeirdDee/countersign && cd countersign
+cp .env.example .env.local
 pnpm install --frozen-lockfile
-cp .env.example .env.local          # set DATABASE_URL; nothing else is needed for this example
-pnpm migrate
-pnpm site create my-api --name "My API" --host localhost
-cd examples/protect-hono
-pnpm start                          # terminal 1: Listening on http://localhost:8787 (site "my-api")
-pnpm check                          # terminal 2
 ```
 
-Expected output of `pnpm check`:
+Open `.env.local` and replace the `DATABASE_URL=` placeholder on line 5 with your database's URL. Leave every other variable as it is (blank or default): this example needs nothing else. Then:
+
+```
+pnpm migrate                        # ends with "Done: N migration(s) applied." or "Done: the database is up to date."
+pnpm site create my-api --name "My API" --host localhost
+```
+
+**Terminal 1**, from the repository root:
+
+```
+cd examples/protect-hono
+COUNTERSIGN_SITE=my-api pnpm start
+```
+
+It prints `Listening on http://localhost:8787 (site "my-api")`. Use your own slug if you created a different one. If port 8787 is taken (it is also `wrangler dev`'s default), add `PORT=8790` here and in terminal 2.
+
+**Terminal 2**, from the repository root:
+
+```
+cd examples/protect-hono
+pnpm check
+```
+
+Expected output of `pnpm check` (the first run takes about 10 seconds while Concordium is looked up):
 
 ```
 1. Unsigned request                          → 403  unsigned: Signed request required
@@ -34,14 +56,26 @@ Expected output of `pnpm check`:
 With your own agent:
 
 ```
-AGENT_JWK_FILE=./my-agent.jwk \
-SIGNATURE_AGENT=https://my-agent.example/.well-known/http-message-signatures-directory \
-pnpm check
-...
+AGENT_JWK_FILE=./my-agent.jwk SIGNATURE_AGENT=https://my-agent.example/.well-known/http-message-signatures-directory pnpm check
+```
+
+In PowerShell:
+
+```
+$env:AGENT_JWK_FILE="./my-agent.jwk"; $env:SIGNATURE_AGENT="https://my-agent.example/.well-known/http-message-signatures-directory"; pnpm check
+```
+
+The last line then reads:
+
+```
 3. Your registered agent                     → 200  owner 3i86D8Zw8G2NXeMPgXKen7LTf71g16TK1mW8zkVkpkd2j1s6he
 ```
 
-That last line is real output from 5 December 2026, using the demo agent Ada.
+That line is real output from 5 December 2026, using the demo agent Ada.
+
+To stop the server, press Ctrl+C in terminal 1. On Windows, if port 8787 stays busy afterwards, a `node` process outlived pnpm: end it in Task Manager.
+
+The same guide is on the web at [countersign-live.vercel.app/docs#protect](https://countersign-live.vercel.app/docs#protect).
 
 ## What happened
 

@@ -68,9 +68,9 @@ export default function DocsPage() {
             </p>
             <Code title="1. Clone, configure, create your site">{`
 git clone ${REPO_URL} && cd countersign
+cp .env.example .env.local        # replace the DATABASE_URL placeholder; leave the rest
 pnpm install --frozen-lockfile
-cp .env.example .env.local        # set DATABASE_URL
-pnpm migrate
+pnpm migrate                      # ends with "Done: ..."
 pnpm site create my-api --name "My API" --host localhost
 `}</Code>
             <Code title="2. Protect one endpoint (examples/protect-hono/server.ts)">{`
@@ -84,10 +84,13 @@ app.use("/api/*", countersign(localCountersign("my-api")));
 app.get("/api/hello", (c) => c.json({ owner: c.get("countersign").owner?.account }));
 serve({ fetch: app.fetch, port: 8787 });
 `}</Code>
-            <Code title="3. Run it, then send three requests">{`
+            <Code title="3. Terminal 1: start the server (bash or Git Bash)">{`
 cd examples/protect-hono
-pnpm start          # terminal 1
-pnpm check          # terminal 2
+COUNTERSIGN_SITE=my-api pnpm start     # add PORT=8790 here and below if 8787 is taken
+`}</Code>
+            <Code title="4. Terminal 2: send three requests">{`
+cd examples/protect-hono
+pnpm check
 `}</Code>
             <Code title="Expected output">{`
 1. Unsigned request                          → 403  unsigned: Signed request required

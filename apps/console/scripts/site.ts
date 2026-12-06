@@ -45,7 +45,7 @@ try {
     if (user) await q("insert into site_members (site_id, user_id, role) values ($1,$2,'owner')", [id, user.id]);
     console.log(`Created site ${slug} (${name}, ${host}). Unsigned requests: ${unsigned}. No rules yet: verified owners are allowed, everything else is refused.`);
     if (user) console.log(`${member} can manage it in the console at /app/sites/${slug}.`);
-    console.log(`Next: use localCountersign("${slug}") in your app, or create a key for remote mode with: pnpm site key ${slug}`);
+    console.log(`Next: use localCountersign("${slug}") in your app (in examples/protect-hono: COUNTERSIGN_SITE=${slug} pnpm start), or create a key for remote mode with: pnpm site key ${slug}`);
   } else if (cmd === "key") {
     const slug = rest[0] ?? "";
     const site = await q1<{ id: string }>("select id from sites where slug = $1", [slug]);

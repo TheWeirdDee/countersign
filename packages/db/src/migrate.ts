@@ -5,6 +5,15 @@ import { db, q } from "./index";
 
 const dir = join(dirname(fileURLToPath(import.meta.url)), "..", "migrations");
 await q("create table if not exists schema_migrations (version text primary key, applied_at timestamptz not null default now())");
+const host = (() => {
+  try {
+    return new URL(process.env.DATABASE_URL ?? "").hostname || "(unknown host)";
+  } catch {
+    return "(DATABASE_URL is not a URL)";
+  }
+})();
+console.log(`Migrating the database at ${host}`);
+let applied = 0;
 const done = new Set((await q<{ version: string }>("select version from schema_migrations")).map((r) => r.version));
 for (const f of (await readdir(dir)).filter((x) => x.endsWith(".sql")).sort()) {
   if (done.has(f)) continue;
@@ -16,6 +25,7 @@ for (const f of (await readdir(dir)).filter((x) => x.endsWith(".sql")).sort()) {
     await c.query("insert into schema_migrations (version) values ($1)", [f]);
     await c.query("commit");
     console.log(`applied ${f}`);
+    applied++;
   } catch (e) {
     await c.query("rollback");
     throw e;
@@ -23,4 +33,5 @@ for (const f of (await readdir(dir)).filter((x) => x.endsWith(".sql")).sort()) {
     c.release();
   }
 }
+console.log(applied ? `Done: ${applied} migration(s) applied.` : "Done: the database is up to date.");
 await db().end();
