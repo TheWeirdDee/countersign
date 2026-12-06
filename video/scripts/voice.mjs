@@ -62,8 +62,25 @@ for (const s of SCENES) {
     i += 8 + size;
   }
   const seconds = dataBytes / (rate * channels * (bits / 8));
+  // Pauses (>= 180 ms under -45 dBFS): caption changes snap to them so captions switch when the voice does.
+  const start = i + 8;
+  const win = Math.round(rate * 0.02);
+  const pauses = [];
+  let run = 0;
+  for (let f = 0; f + win <= dataBytes / (channels * 2); f += win) {
+    let sum = 0;
+    for (let k = 0; k < win; k++) {
+      const v = buf.readInt16LE(start + (f + k) * channels * 2) / 32768;
+      sum += v * v;
+    }
+    if (Math.sqrt(sum / win) < 0.0056) run++;
+    else {
+      if (run >= 9) pauses.push(Math.round(((f - (run * win) / 2) / rate) * 1000) / 1000);
+      run = 0;
+    }
+  }
   await writeFile(new URL(`${s.id}.wav`, out), buf);
-  durations[s.id] = { file: `voice/${s.id}.wav`, seconds: Math.round(seconds * 1000) / 1000 };
+  durations[s.id] = { file: `voice/${s.id}.wav`, seconds: Math.round(seconds * 1000) / 1000, pauses };
   console.log(`${s.id}: ${seconds.toFixed(2)} s`);
 }
 await writeFile(durFile, JSON.stringify(durations, null, 2) + "\n");

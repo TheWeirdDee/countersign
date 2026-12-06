@@ -1,7 +1,7 @@
 import voiceJson from "./voice.json";
 import { EST_WPS, FPS, LEAD_IN_S, SCENES, TAIL_S, type Scene } from "./timeline";
 
-export const VOICE = voiceJson as Record<string, { file: string; seconds: number }>;
+export const VOICE = voiceJson as Record<string, { file: string; seconds: number; pauses?: number[] }>;
 
 const voiceSeconds = (s: Scene) => VOICE[s.id]?.seconds ?? s.narration.split(/\s+/).length / EST_WPS;
 export const sceneSeconds = (s: Scene) => LEAD_IN_S + voiceSeconds(s) + TAIL_S;
@@ -20,13 +20,19 @@ export function captions(s: Scene) {
       return acc;
     }, []);
   const total = parts.reduce((a, p) => a + p.length, 0);
-  let t = LEAD_IN_S;
-  return parts.map((text) => {
-    const d = (text.length / total) * voiceSeconds(s);
-    const c = { text, start: t, end: t + d };
-    t += d;
-    return c;
-  });
+  const pauses = VOICE[s.id]?.pauses ?? [];
+  // Boundaries by text length, then each moved to the nearest unused pause in the voice (within 0.9 s).
+  const bounds: number[] = [];
+  let acc = 0;
+  for (const p of parts.slice(0, -1)) {
+    acc += p.length;
+    let b = (acc / total) * voiceSeconds(s);
+    const near = pauses.filter((x) => Math.abs(x - b) < 0.9 && x > (bounds[bounds.length - 1] ?? 0) + 0.6).sort((x, y) => Math.abs(x - b) - Math.abs(y - b))[0];
+    if (near != null) b = near;
+    bounds.push(b);
+  }
+  const edges = [0, ...bounds, voiceSeconds(s)];
+  return parts.map((text, i) => ({ text, start: LEAD_IN_S + edges[i]!, end: LEAD_IN_S + edges[i + 1]! }));
 }
 
 /** SubRip captions for the whole video, from the same timing as the burned-in captions. */
