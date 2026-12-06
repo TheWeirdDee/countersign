@@ -1,9 +1,9 @@
 "use client";
 import { useState } from "react";
 import { Button, Chip } from "@/components/ui";
-import { ensureConnected, explainWalletError } from "@/app/app/owner/wallet";
+import { connectAccount, ensureConnected, explainWalletError } from "@/app/app/owner/wallet";
 
-type State = { kind: "idle" } | { kind: "busy"; msg: string } | { kind: "ok"; expiresAt: string } | { kind: "error"; msg: string };
+type State = { kind: "idle" } | { kind: "busy"; msg: string } | { kind: "ok"; expiresAt: string; account: string } | { kind: "error"; msg: string };
 
 export function ProveClient({ site, owner, attribute }: { site: string; owner: string; attribute: string }) {
   const [s, setS] = useState<State>({ kind: "idle" });
@@ -13,18 +13,21 @@ export function ProveClient({ site, owner, attribute }: { site: string; owner: s
       const { detectConcordiumProvider } = await import("@concordium/browser-wallet-api-helpers");
       const wallet = await detectConcordiumProvider(3000).catch(() => null);
       if (!wallet) return setS({ kind: "error", msg: "The Concordium Browser Wallet isn't installed or enabled in this browser." });
-      setS({ kind: "busy", msg: "Connecting to the wallet. Approve the connection if it asks, and include the owner account." });
-      await ensureConnected(owner);
+      setS({ kind: "busy", msg: owner ? "Connecting to the wallet. Approve the connection if it asks, and include the owner account." : "Connecting to the wallet. Approve the connection if it asks." });
+      let account = owner;
+      if (owner) await ensureConnected(owner);
+      else account = await connectAccount();
+      setS({ kind: "busy", msg: `Proving for ${account.slice(0, 4)}…${account.slice(-4)}, the account selected in your wallet. To use another, switch account in the wallet and press the button again.` });
       setS({ kind: "busy", msg: "Preparing the request…" });
-      const c = await fetch("/api/v1/proofs/challenge", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ site, owner, attribute }) });
+      const c = await fetch("/api/v1/proofs/challenge", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ site, owner: account, attribute }) });
       const ch = (await c.json()) as { id?: string; challenge?: string; statements?: unknown; error?: string };
       if (!c.ok || !ch.id) return setS({ kind: "error", msg: ch.error ?? `Couldn't start (${c.status}).` });
-      setS({ kind: "busy", msg: `In the wallet's request, pick the account ${owner.slice(0, 4)}…${owner.slice(-4)} at the top (the owner account), then approve.` });
+      setS({ kind: "busy", msg: `In the wallet's request, pick the account ${account.slice(0, 4)}…${account.slice(-4)} at the top, then approve.` });
       const vp = await wallet.requestVerifiablePresentation(ch.challenge!, ch.statements as never);
       setS({ kind: "busy", msg: "Checking the proof against Concordium…" });
       const v = await fetch("/api/v1/proofs/verify", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ challengeId: ch.id, presentation: vp.toString() }) });
       const r = (await v.json()) as { ok: boolean; expiresAt?: string; why?: string; error?: string };
-      if (r.ok) setS({ kind: "ok", expiresAt: r.expiresAt! });
+      if (r.ok) setS({ kind: "ok", expiresAt: r.expiresAt!, account });
       else setS({ kind: "error", msg: r.why ?? r.error ?? "The proof wasn't accepted." });
     } catch (e) {
       setS({ kind: "error", msg: explainWalletError(e) });
@@ -38,7 +41,7 @@ export function ProveClient({ site, owner, attribute }: { site: string; owner: s
         {s.kind === "error" && <p className="text-bad">{s.msg}</p>}
         {s.kind === "ok" && (
           <p>
-            <Chip tone="ok">Proof accepted</Chip> Your agents can use this site&rsquo;s restricted pages until {new Date(s.expiresAt).toUTCString()}. Only the yes-or-no answer was shared; your date of birth wasn&rsquo;t.
+            <Chip tone="ok">Proof accepted</Chip> Recorded for <span className="font-mono">{s.account.slice(0, 4)}…{s.account.slice(-4)}</span>. The agents this account owns can use this site&rsquo;s restricted pages until {new Date(s.expiresAt).toUTCString()}. Only the yes-or-no answer was shared; your date of birth wasn&rsquo;t.
           </p>
         )}
       </div>

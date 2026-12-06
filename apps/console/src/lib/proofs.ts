@@ -74,7 +74,7 @@ export async function verifyProof(challengeId: string, presentationJson: string)
     const v = c.value as { contents: { credId?: string; regId?: string } };
     return String(v.contents.credId ?? v.contents.regId ?? "").toLowerCase();
   });
-  if (!credIds.every((id) => ownerCreds.includes(id))) return { ok: false, why: "The proof came from an identity that isn't behind this owner account. Use the owner account's wallet." };
+  if (!credIds.every((id) => ownerCreds.includes(id))) return { ok: false, why: "The proof was made with a different account from the one it was requested for. In the wallet's request, pick the same account the page names, then try again." };
 
   const expiresAt = new Date(Date.now() + ATTESTATION_DAYS * 86400_000).toISOString();
   const digest = createHash("sha256").update(presentationJson).digest("hex");

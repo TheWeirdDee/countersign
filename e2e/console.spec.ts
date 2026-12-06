@@ -35,7 +35,7 @@ test("owner page asks for a wallet sign-in, and the owner API refuses without a 
 });
 
 test("docs and age-proof pages render", async ({ page }) => {
-  for (const p of ["/docs", "/prove/northwind?owner=3i86D8Zw8G2NXeMPgXKen7LTf71g16TK1mW8zkVkpkd2j1s6he", "/app/agents", "/try"]) {
+  for (const p of ["/docs", "/guide", "/roadmap", "/prove/northwind", "/prove/northwind?owner=3i86D8Zw8G2NXeMPgXKen7LTf71g16TK1mW8zkVkpkd2j1s6he", "/app/agents", "/try"]) {
     const res = await page.goto(p);
     expect(res?.status(), p).toBeLessThan(400);
     await expect(page.locator("h1").first(), p).toBeVisible();

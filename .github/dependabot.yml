@@ -1,14 +1,15 @@
+# Version updates are off: this repository takes changes only on main, so Dependabot
+# opens no pull requests or branches. Security alerts still show in the Security tab;
+# dependencies are bumped by hand on main.
 version: 2
 updates:
   - package-ecosystem: npm
     directory: /
     schedule:
       interval: weekly
-    open-pull-requests-limit: 5
-    groups:
-      minor-and-patch:
-        update-types: [minor, patch]
+    open-pull-requests-limit: 0
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
+    open-pull-requests-limit: 0

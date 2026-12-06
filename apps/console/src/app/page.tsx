@@ -229,15 +229,207 @@ export default function Home() {
         <p className="mt-4 text-xs text-muted">The two decisions above are read live from the demo store&rsquo;s decision log on Concordium testnet. Request excerpts further down this page are illustrative and shortened.</p>
       </section>
 
-      <div className="mx-auto mt-16 flex max-w-6xl items-center justify-between border-b border-line-2 px-4 pb-4 text-xs text-muted sm:px-6">
-        <span>Sites block agents because they can&rsquo;t tell a customer&rsquo;s agent from a scraper.</span>
-        <a href="#how" className="hidden hover:text-ink sm:inline">
-          How it works ↓
+      {/* The problem */}
+      <section className="mx-auto max-w-6xl px-4 pt-28 sm:px-6" aria-labelledby="problem-h">
+        <Eyebrow>The problem</Eyebrow>
+        <div className="mt-5 grid items-end gap-6 md:grid-cols-[1.4fr_1fr]">
+          <h2 id="problem-h" className="display text-balance text-4xl md:text-5xl">
+            <span className="block text-ink">A valid badge doesn&rsquo;t prove</span>
+            <span className="block text-muted">who sent the request.</span>
+          </h2>
+          <p className="text-[15px] leading-relaxed text-ink-2 md:pb-2">
+            Sites block agents because they can&rsquo;t tell a customer&rsquo;s agent from a scraper. Registries help, but a badge is public: anyone can copy it into their own requests.
+          </p>
+        </div>
+        <div className="mt-10 grid gap-4 md:grid-cols-2">
+          <div className="panel p-6">
+            <p className="eyebrow !text-[10px]">Badge lookup only</p>
+            <p className="mt-3 text-sm text-ink-2">A copy of Ada&rsquo;s badge, signed with someone else&rsquo;s key.</p>
+            <p className="mt-4 font-mono text-sm text-warn">check_badge → valid · request allowed</p>
+          </div>
+          <div className="panel border-accent/30 p-6">
+            <p className="eyebrow !text-[10px]">Countersign</p>
+            <p className="mt-3 text-sm text-ink-2">The same request. The signature is checked against the key bound to Ada&rsquo;s owner on Concordium.</p>
+            <p className="mt-4 font-mono text-sm text-bad">403 bad_signature · refused</p>
+          </div>
+        </div>
+        <a href="/compare" className="mt-6 inline-flex gap-1 text-sm text-ink-2 hover:text-ink">
+          Run this comparison live <Arrow />
         </a>
+      </section>
+
+      {/* Who it's for */}
+      <section className="mx-auto max-w-6xl px-4 pt-28 sm:px-6" aria-labelledby="who-h">
+        <Eyebrow>Who it&rsquo;s for</Eyebrow>
+        <h2 id="who-h" className="display mt-5 text-4xl md:text-5xl">
+          Built for API operators first.
+        </h2>
+        <div className="mt-10 grid gap-4 md:grid-cols-[1.4fr_1fr]">
+          <div className="panel p-6 md:p-8">
+            <p className="eyebrow !text-[10px]">API and website operators</p>
+            <p className="mt-3 text-xl font-semibold tracking-tight">Let paying agents in, keep scrapers out.</p>
+            <ul className="mt-4 list-disc space-y-1.5 pl-5 text-sm text-ink-2">
+              <li>Allow, charge, rate-limit or block by the verified owner behind an agent, not by IP.</li>
+              <li>Middleware for Hono, Express and Next.js, or a Cloudflare Worker with no database.</li>
+              <li>Every decision explained in plain words, with its full trace.</li>
+            </ul>
+            <a href="/docs#protect" className="mt-6 inline-flex gap-1 text-sm text-ink-2 hover:text-ink">
+              Protect an API <Arrow />
+            </a>
+          </div>
+          <div className="panel p-6 md:p-8">
+            <p className="eyebrow !text-[10px]">Agent builders</p>
+            <p className="mt-3 text-xl font-semibold tracking-tight">Get through the sites that check.</p>
+            <ul className="mt-4 list-disc space-y-1.5 pl-5 text-sm text-ink-2">
+              <li>Register your agent on Concordium from the browser or a CLI.</li>
+              <li>An SDK and MCP server that sign requests and pay within a budget.</li>
+            </ul>
+            <a href="/app/agents" className="mt-6 inline-flex gap-1 text-sm text-ink-2 hover:text-ink">
+              Set up your agent <Arrow />
+            </a>
+          </div>
+        </div>
+      </section>
+
+      {/* How to use it */}
+      <section className="mx-auto max-w-6xl px-4 pt-28 sm:px-6" aria-labelledby="use-h">
+        <Eyebrow>How to use it</Eyebrow>
+        <h2 id="use-h" className="display mt-5 text-4xl md:text-5xl">
+          Four steps, about ten minutes.
+        </h2>
+        <ol className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {[
+            ["Protect one endpoint", "Create your site from the command line, then mount the middleware on one route.", "pnpm site create my-api"],
+            ["Set a rule", "Allow verified owners, charge per request, rate-limit or block an owner.", "charge 0.01 CCD"],
+            ["Send a signed request", "From your agent, or the example's check script: unsigned, copied, and your own.", "pnpm check"],
+            ["Inspect the decision", "Each request gets a decision: what happened, why, and every check behind it.", "403 bad_signature"],
+          ].map(([t, d, c], i) => (
+            <li key={t} className="panel flex flex-col p-5">
+              <span className="font-mono text-xs text-muted">{i + 1}</span>
+              <p className="mt-2 font-medium text-ink">{t}</p>
+              <p className="mt-1 flex-1 text-sm text-ink-2">{d}</p>
+              <code className="mt-4 block rounded-md border border-line-2 bg-canvas px-3 py-2 font-mono text-[11px] text-ink-2 break-anywhere">{c}</code>
+            </li>
+          ))}
+        </ol>
+        <p className="mt-6 text-sm text-muted">
+          Step by step in the <a className="text-ink-2 underline hover:text-ink" href="/guide">guide</a>, or straight to the{" "}
+          <a className="text-ink-2 underline hover:text-ink" href="/docs#protect">docs</a>.
+        </p>
+      </section>
+
+      {/* Why Concordium */}
+      <section className="mx-auto max-w-6xl px-4 pt-28 sm:px-6" aria-labelledby="ccd-h">
+        <Eyebrow>Why Concordium</Eyebrow>
+        <h2 id="ccd-h" className="display mt-5 text-4xl md:text-5xl">
+          Three things it needs, on one chain.
+        </h2>
+        <div className="mt-10 grid gap-4 md:grid-cols-3">
+          <div className="panel flex flex-col p-6">
+            <p className="eyebrow !text-[10px]">Identity</p>
+            <p className="mt-3 text-sm text-ink-2">Every account traces to a verified identity, so a ban sticks to a person. Owners prove attributes, such as being 18 or older, with zero-knowledge proofs.</p>
+            <p className="mt-4 flex-1 font-mono text-[12px] text-ok">Age proof accepted · only yes or no shared</p>
+            <a href="/guide#prove" className="mt-4 text-sm text-ink-2 hover:text-ink">
+              Try an age proof <Arrow />
+            </a>
+          </div>
+          <div className="panel flex flex-col p-6">
+            <p className="eyebrow !text-[10px]">Agent Registry</p>
+            <p className="mt-3 text-sm text-ink-2">The agent is registered to its owner (CIS-8004) and its key is bound to the same account (CIS-8). Countersign reads both for every new key.</p>
+            <p className="mt-4 flex-1 font-mono text-[12px] text-ok">Ada 200 verified · copy 403</p>
+            <a href="/compare" className="mt-4 text-sm text-ink-2 hover:text-ink">
+              Run the comparison <Arrow />
+            </a>
+          </div>
+          <div className="panel flex flex-col p-6">
+            <p className="eyebrow !text-[10px]">Sponsored x402</p>
+            <p className="mt-3 text-sm text-ink-2">A charge rule answers 402 with a price; the agent pays from its registered wallet and a sponsor covers the network fee.</p>
+            <p className="mt-4 flex-1 font-mono text-[12px] text-ok break-anywhere">
+              {R.payments?.paid?.tx ? (
+                <a className="hover:underline" href={explorerTx(R.payments.paid.tx)} target="_blank" rel="noreferrer">
+                  402 → paid → 200 · tx {R.payments.paid.tx.slice(0, 10)}…
+                </a>
+              ) : (
+                "402 → paid → 200"
+              )}
+            </p>
+            <a href="/try" className="mt-4 text-sm text-ink-2 hover:text-ink">
+              Watch Ada pay <Arrow />
+            </a>
+          </div>
+        </div>
+      </section>
+
+      {/* Live evidence and roadmap */}
+      <section className="mx-auto max-w-6xl px-4 pt-28 sm:px-6" aria-labelledby="feed">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <Eyebrow>Live on Concordium testnet</Eyebrow>
+            <h2 id="feed" className="display mt-4 text-3xl md:text-4xl">
+              Live evidence
+            </h2>
+          </div>
+          <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
+            <a className="text-ink-2 hover:text-ink" href={`/app/sites/${DEMO_SITE}/traffic`}>
+              All decisions <Arrow />
+            </a>
+            <a className="text-ink-2 hover:text-ink" href={`/app/sites/${DEMO_SITE}/payments`}>
+              Payment receipts <Arrow />
+            </a>
+            <a className="text-ink-2 hover:text-ink" href={`/app/sites/${DEMO_SITE}/record`}>
+              Anchored record <Arrow />
+            </a>
+          </div>
+        </div>
+        <p className="mt-3 max-w-2xl text-sm text-muted">The latest checks on the demo store. Each row opens its full trace: the checks, their sources on Concordium, and the rule that decided.</p>
+        <div className="panel mt-8 overflow-hidden">
+          <Suspense fallback={<p className="px-5 py-8 text-sm text-muted">Loading live checks…</p>}>
+            <LiveFeed />
+          </Suspense>
+        </div>
+        <div className="panel mt-4 flex flex-wrap items-center justify-between gap-4 p-5">
+          <p className="text-sm text-ink-2">
+            <span className="font-medium text-ink">What&rsquo;s next:</span> a 30-day private testnet pilot with one API operator, then a capped mainnet canary. Each stage has exit criteria.
+          </p>
+          <LinkButton href="/roadmap" variant="secondary">
+            Rollout gates <Arrow />
+          </LinkButton>
+        </div>
+      </section>
+
+      {/* 5. Results */}
+      {measured && (
+        <section className="mx-auto max-w-6xl px-4 pt-20 sm:px-6">
+          <div className="text-center">
+            <Eyebrow className="justify-center">Measured on testnet</Eyebrow>
+            <Display a="Measured, not promised." b="Every number has a script." className="mx-auto mt-5 text-4xl md:text-6xl" />
+            <p className="mx-auto mt-5 max-w-lg text-[15px] text-ink-2">
+              Real signed requests against the live demo store{R.measuredAt ? ` on ${new Date(R.measuredAt).toUTCString().slice(5, 16)}` : ""}. Re-run it with <code className="font-mono text-[13px]">pnpm measure</code>.
+            </p>
+          </div>
+          <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <Stat label="Impostors refused" value={`${R.impostor!.refused}/${R.impostor!.attempts}`} note="Six attacks: copied badge, unbound key, unsigned, replay, moved signature, expired." highlight />
+            <Stat label="Valid agents refused" value={`${R.valid!.wronglyRefused}/${R.valid!.total}`} note="Ada, Bram and Cleo, ten requests each." />
+            <Stat label="Check time, warm" value={`${R.warmP50Ms} ms`} note={`Median server-side; p95 ${R.warmP95Ms ?? "—"} ms.`} />
+            <Stat label="First check, cold" value={R.firstCheckMs?.length ? `${(Math.min(...R.firstCheckMs) / 1000).toFixed(1)}–${(Math.max(...R.firstCheckMs) / 1000).toFixed(1)} s` : "—"} note="Includes the Concordium lookups, then cached." />
+          </div>
+          <div className="mt-6 flex justify-between text-sm">
+            <span className="text-muted">Misses in this run: none.</span>
+            <a className="text-ink-2 hover:text-ink" href={RESULTS_URL}>
+              How we measured <Arrow />
+            </a>
+          </div>
+        </section>
+      )}
+
+      {/* Supporting detail */}
+      <div className="mx-auto mt-32 max-w-6xl border-t border-line-2 px-4 pt-6 sm:px-6">
+        <Eyebrow>Under the hood</Eyebrow>
+        <p className="mt-2 text-sm text-muted">How each check works, for those who want the detail.</p>
       </div>
 
       {/* 1. Signature */}
-      <section id="how" className="mx-auto max-w-6xl scroll-mt-20 px-4 pt-28 sm:px-6">
+      <section id="how" className="mx-auto max-w-6xl scroll-mt-20 px-4 pt-16 sm:px-6">
         <Eyebrow>Step one · the agent signs</Eyebrow>
         <div className="mt-5 grid items-end gap-6 md:grid-cols-[1.4fr_1fr]">
           <Display a="Signed, not claimed." b="A copied badge gets nothing." className="text-4xl md:text-6xl" />
@@ -331,7 +523,7 @@ export default function Home() {
             A charge rule answers with an x402 price. The agent pays from its registered wallet, within its owner&rsquo;s budget, and the request goes through. A sponsor pays the network fee.
           </p>
           <p className="mt-4 max-w-md text-sm text-muted">Paying from any other wallet is refused. Sending the same payment twice settles once.</p>
-          <a href="/try" className="mt-6 inline-flex text-sm text-ink-2 hover:text-ink">
+          <a href="/try" className="mt-6 inline-flex gap-1 text-sm text-ink-2 hover:text-ink">
             Watch Ada pay for live stock <Arrow />
           </a>
         </div>
@@ -408,51 +600,6 @@ await f("${STORE_URL}/api/stock?sku=NW-1001");`}
         </div>
       </section>
 
-      {/* 5. Results */}
-      {measured && (
-        <section className="mx-auto max-w-6xl px-4 pt-32 sm:px-6">
-          <div className="text-center">
-            <Eyebrow className="justify-center">Measured on testnet</Eyebrow>
-            <Display a="Measured, not promised." b="Every number has a script." className="mx-auto mt-5 text-4xl md:text-6xl" />
-            <p className="mx-auto mt-5 max-w-lg text-[15px] text-ink-2">
-              Real signed requests against the live demo store{R.measuredAt ? ` on ${new Date(R.measuredAt).toUTCString().slice(5, 16)}` : ""}. Re-run it with <code className="font-mono text-[13px]">pnpm measure</code>.
-            </p>
-          </div>
-          <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <Stat label="Impostors refused" value={`${R.impostor!.refused}/${R.impostor!.attempts}`} note="Six attacks: copied badge, unbound key, unsigned, replay, moved signature, expired." highlight />
-            <Stat label="Valid agents refused" value={`${R.valid!.wronglyRefused}/${R.valid!.total}`} note="Ada, Bram and Cleo, ten requests each." />
-            <Stat label="Check time, warm" value={`${R.warmP50Ms} ms`} note={`Median server-side; p95 ${R.warmP95Ms ?? "—"} ms.`} />
-            <Stat label="First check, cold" value={R.firstCheckMs?.length ? `${(Math.min(...R.firstCheckMs) / 1000).toFixed(1)}–${(Math.max(...R.firstCheckMs) / 1000).toFixed(1)} s` : "—"} note="Includes the Concordium lookups, then cached." />
-          </div>
-          <div className="mt-6 flex justify-between text-sm">
-            <span className="text-muted">Misses in this run: none.</span>
-            <a className="text-ink-2 hover:text-ink" href={RESULTS_URL}>
-              How we measured <Arrow />
-            </a>
-          </div>
-        </section>
-      )}
-
-      {/* 6. Live */}
-      <section className="mx-auto max-w-6xl px-4 pt-32 sm:px-6" aria-labelledby="feed">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <Eyebrow>Happening now</Eyebrow>
-            <h2 id="feed" className="display mt-4 text-3xl md:text-4xl">
-              Live checks on the demo store
-            </h2>
-          </div>
-          <a className="text-sm text-ink-2 hover:text-ink" href={`/app/sites/${DEMO_SITE}/traffic`}>
-            All decisions <Arrow />
-          </a>
-        </div>
-        <div className="panel mt-8 overflow-hidden">
-          <Suspense fallback={<p className="px-5 py-8 text-sm text-muted">Loading live checks…</p>}>
-            <LiveFeed />
-          </Suspense>
-        </div>
-      </section>
-
       {/* 7. FAQ */}
       <section className="mx-auto grid max-w-6xl gap-10 px-4 pt-32 sm:px-6 md:grid-cols-[1fr_1.6fr]">
         <div>
@@ -511,7 +658,7 @@ function OwnerGroup({ owner, agents, banned }: { owner: string; agents: string[]
           {banned ? "⊘ Blocked" : "✓ Allowed"}
         </span>
       </div>
-      <ul className="mt-5 grid grid-cols-2 gap-3">
+      <ul className="mt-5 grid grid-cols-[repeat(auto-fit,minmax(8.5rem,1fr))] gap-3">
         {agents.map((a) => (
           <li key={a} className="rounded-lg border border-line bg-surface p-3">
             <p className="text-sm font-medium">{a}</p>

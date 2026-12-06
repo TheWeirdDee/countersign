@@ -10,10 +10,12 @@ export function Logo({ size = 22 }: { size?: number }) {
 }
 
 const NAV = [
+  { href: "/guide", label: "Guide" },
   { href: "/try", label: "Try it" },
   { href: "/compare", label: "Compare" },
   { href: "/docs", label: "Docs" },
   { href: "/app/agents", label: "For agents" },
+  { href: "/roadmap", label: "Roadmap" },
 ];
 
 export function SiteHeader() {
@@ -24,15 +26,15 @@ export function SiteHeader() {
           <Logo size={20} />
           <span>Countersign</span>
         </a>
-        <nav aria-label="Main" className="mx-auto hidden items-center gap-1 text-[13px] md:flex">
+        <nav aria-label="Main" className="mx-auto hidden items-center gap-0.5 text-[13px] lg:flex">
           {NAV.map((n) => (
             <a key={n.href} href={n.href} className="rounded-md px-3 py-2 text-ink-2 transition-colors hover:text-ink">
               {n.label}
             </a>
           ))}
         </nav>
-        <div className="ml-auto flex items-center gap-1 md:ml-0">
-          <a href={`/app/sites/${DEMO_SITE}/traffic`} className="hidden rounded-md px-3 py-2 text-[13px] text-ink-2 hover:text-ink sm:inline-flex">
+        <div className="ml-auto flex items-center gap-1 lg:ml-0">
+          <a href={`/app/sites/${DEMO_SITE}/traffic`} className="hidden rounded-md px-3 py-2 text-[13px] text-ink-2 hover:text-ink xl:inline-flex">
             Demo console
           </a>
           <a href="/try" className="inline-flex h-9 items-center rounded-md bg-ink px-3.5 text-[13px] font-medium text-canvas transition-colors hover:bg-white">
@@ -40,9 +42,9 @@ export function SiteHeader() {
           </a>
         </div>
       </div>
-      <nav aria-label="Main (mobile)" className="flex gap-1 overflow-x-auto border-t border-line-2 px-3 text-[13px] md:hidden">
+      <nav aria-label="Main (mobile)" className="grid grid-cols-3 border-t border-line-2 px-2 text-center text-[13px] sm:grid-cols-6 lg:hidden">
         {NAV.map((n) => (
-          <a key={n.href} href={n.href} className="whitespace-nowrap px-3 py-2.5 text-ink-2 hover:text-ink">
+          <a key={n.href} href={n.href} className="whitespace-nowrap px-2.5 py-2 text-ink-2 hover:text-ink">
             {n.label}
           </a>
         ))}
@@ -52,9 +54,9 @@ export function SiteHeader() {
 }
 
 const COLS: Array<[string, Array<[string, string]>]> = [
-  ["Product", [["Try it", "/try"], ["Compare", "/compare"], ["Demo console", `/app/sites/${DEMO_SITE}/traffic`], ["Demo store", STORE_URL]]],
+  ["Product", [["Guide", "/guide"], ["Try it", "/try"], ["Compare", "/compare"], ["Demo console", `/app/sites/${DEMO_SITE}/traffic`], ["Demo store", STORE_URL]]],
   ["Build", [["Add to your site", "/docs"], ["Set up your agent", "/app/agents"], ["Your agents (wallet)", "/app/owner"], ["Reason codes", `${REPO_URL}/blob/main/docs/reference/reason-codes.md`], ["Results", `${REPO_URL}/blob/main/RESULTS.md`]]],
-  ["Project", [["Source (Apache-2.0)", REPO_URL], ["Architecture", `${REPO_URL}/blob/main/docs/architecture.md`], ["Path to mainnet", `${REPO_URL}/blob/main/docs/path-to-mainnet.md`], ["Security", `${REPO_URL}/blob/main/SECURITY.md`]]],
+  ["Project", [["Roadmap", "/roadmap"], ["Source (Apache-2.0)", REPO_URL], ["Architecture", `${REPO_URL}/blob/main/docs/architecture.md`], ["Path to mainnet", `${REPO_URL}/blob/main/docs/path-to-mainnet.md`], ["Security", `${REPO_URL}/blob/main/SECURITY.md`]]],
 ];
 
 export function SiteFooter() {

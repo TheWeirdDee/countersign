@@ -65,13 +65,14 @@ export default async function OwnerPage() {
             {agents.map((a) => (
               <li key={a.tokenAddress}>
                 <Card className="p-5">
-                  <div className="flex items-start justify-between gap-3">
-                    <div>
-                      <p className="font-semibold">{a.name ?? `Agent #${a.tokenId}`}</p>
-                      <p className="mt-0.5 font-mono text-xs text-muted">{a.tokenAddress}</p>
+                  <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
+                    <div className="min-w-0">
+                      <p className="font-semibold break-anywhere">{a.name ?? `Agent #${a.tokenId}`}</p>
+                      <p className="mt-0.5 font-mono text-xs text-muted break-anywhere">{a.tokenAddress}</p>
                     </div>
-                    {a.badgeValid ? <Chip tone="ok">Badge valid</Chip> : <Chip tone="warn">{a.badgeIssue ?? "Badge not valid"}</Chip>}
+                    {a.badgeValid ? <Chip tone="ok">Badge valid</Chip> : <Chip tone="warn">Badge not valid</Chip>}
                   </div>
+                  {!a.badgeValid && a.badgeIssue && <p className="mt-2 text-xs text-warn">{a.badgeIssue}</p>}
                   <dl className="mt-4 space-y-1 text-xs">
                     <div className="flex gap-2"><dt className="w-20 shrink-0 text-muted">Status</dt><dd>{a.status}</dd></div>
                     <div className="flex gap-2"><dt className="w-20 shrink-0 text-muted">Card</dt><dd className="break-anywhere">{a.agentUri ?? "not set"}</dd></div>
@@ -92,7 +93,7 @@ export default async function OwnerPage() {
           yes or no.
         </p>
         <a className="mt-4 inline-flex min-h-11 items-center rounded-md border border-line bg-raised px-4 text-sm font-medium hover:bg-line-2" href={`/prove/northwind?owner=${owner}`}>
-          Prove for the Northwind demo store as {owner.slice(0, 4)}…{owner.slice(-4)}
+          Prove your age for the Northwind demo store
         </a>
       </section>
 

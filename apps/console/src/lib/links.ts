@@ -8,6 +8,18 @@ export const LINKS: Array<[string, Array<[string, string]>]> = [
         "https://countersign-live.vercel.app"
       ],
       [
+        "Guide: end to end",
+        "https://countersign-live.vercel.app/guide"
+      ],
+      [
+        "Roadmap: rollout stages and exit criteria",
+        "https://countersign-live.vercel.app/roadmap"
+      ],
+      [
+        "Prove your age (any testnet account)",
+        "https://countersign-live.vercel.app/prove/northwind"
+      ],
+      [
         "Compare: Ada vs the impostor",
         "https://countersign-live.vercel.app/compare"
       ],

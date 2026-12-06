@@ -18,7 +18,7 @@ export interface StepResult {
   action?: string;
   owner?: string;
   baseline?: { verdict: "allowed" | "refused"; detail: string };
-  payment?: { transaction?: string; amount?: string; asset?: string; payer?: string };
+  payment?: { transaction?: string; amount?: string; asset?: string; payer?: string; payTo?: string };
   error?: string;
   ms: number;
 }

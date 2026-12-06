@@ -39,7 +39,7 @@ export function TryClient() {
           if (!line.trim()) continue;
           const msg = JSON.parse(line) as { type: string; step?: StepResult; ms?: number; decisions?: number; message?: string };
           if (msg.type === "step" && msg.step) setSteps((s) => [...s, msg.step!]);
-          if (msg.type === "done") setStatus({ kind: "done", text: `Done in ${((msg.ms ?? 0) / 1000).toFixed(1)} s. ${msg.decisions} decisions recorded; each row links to its full trace.` });
+          if (msg.type === "done") setStatus({ kind: "done", text: `Done in ${((msg.ms ?? 0) / 1000).toFixed(1)} s.` });
           if (msg.type === "error") setStatus({ kind: "error", text: `This run didn't finish: ${msg.message}. Nothing was left half-done; you can run it again.` });
         }
       }
@@ -56,6 +56,8 @@ export function TryClient() {
   }
 
   const running = status.kind === "running";
+  const decided = steps.filter((x) => x.decisionId).length;
+  const counted = `${decided} decision${decided === 1 ? "" : "s"}`;
   return (
     <>
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
@@ -84,7 +86,7 @@ export function TryClient() {
             </Button>
             {ran === k && status.kind !== "idle" && !running && (
               <a href="#stream" className={`text-xs ${status.kind === "error" ? "text-bad" : "text-accent"} hover:underline`}>
-                {status.kind === "error" ? "Didn't finish, see below ↓" : `Done: ${steps.length} decisions below ↓`}
+                {status.kind === "error" ? "Didn't finish, see below ↓" : `Done: ${counted} below ↓`}
               </a>
             )}
           </Card>
@@ -105,7 +107,7 @@ export function TryClient() {
           {ran ? `Decisions: ${SCENARIOS[ran].title}` : "Decisions"}
         </h2>
         <p id="run-status" role="status" aria-live="polite" className={status.kind === "error" ? "mb-3 text-sm text-bad" : "mb-3 text-sm text-muted"}>
-          {status.kind === "running" ? "Checking with Concordium…" : status.kind === "idle" ? "" : status.text}
+          {status.kind === "running" ? "Checking with Concordium…" : status.kind === "idle" ? "" : status.kind === "done" ? `${status.text} ${counted} recorded; each links to its full trace.` : status.text}
         </p>
         {steps.length ? (
           <Card>

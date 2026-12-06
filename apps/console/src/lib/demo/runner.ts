@@ -49,7 +49,7 @@ async function signedGet(name: DemoAgent, path: string, label: string, pay = fal
   const url = `${base}${path}`;
   let payment: StepResult["payment"];
   try {
-    const f = await agentFetch(name, { pay, onPayment: (p) => void (payment = { transaction: p.transaction, amount: p.amount, asset: p.asset, payer: p.payer }) });
+    const f = await agentFetch(name, { pay, onPayment: (p) => void (payment = { transaction: p.transaction, amount: p.amount, asset: p.asset, payer: p.payer, payTo: p.payTo }) });
     const [res, ms] = await timed(() => f(url, { headers }));
     return { ...fromResponse({ agent: DISPLAY[name], label, request: `GET ${path}` }, res, ms), payment };
   } catch (e) {
@@ -114,16 +114,19 @@ export async function runScenario(scenario: Scenario, ipHash: string | null, onS
       // The demo site is shared by every visitor, so this scenario undoes its own block and rate-limit usage when it
       // ends (the decisions stay in the record). Other visitors' runs during these few seconds may see the block.
       try {
-        for (let n = 1; n <= 6; n++) push(await signedGet("bram", "/api/catalog", `Bram scrapes: request ${n} of 6`));
-        const sid = await siteId();
         const owner = await ownerOf("bram");
+        const ownerA = `owner ${owner.slice(0, 4)}…${owner.slice(-4)}`;
+        const as = (name: string) => (s: StepResult) => ({ ...s, agent: name });
+        const bram = as(`Bram (${ownerA})`);
+        for (let n = 1; n <= 6; n++) push(bram(await signedGet("bram", "/api/catalog", `Bram scrapes: request ${n} of 6`)));
+        const sid = await siteId();
         await q(
           "insert into bans (id, site_id, owner_account, reason, created_by) values ($1,$2,$3,$4,'demo') on conflict (site_id, owner_account) where lifted_at is null do nothing",
           [uuidv7(), sid, owner, "Scraping too fast (Try it demo)"],
         );
-        push(await signedGet("bram", "/api/catalog", "After the owner is blocked"));
-        push(await signedGet("ada", "/api/catalog", "Same owner, different agent"));
-        push(await signedGet("cleo", "/api/catalog", "Different owner, not blocked"));
+        push(bram(await signedGet("bram", "/api/catalog", `After ${ownerA} is blocked`)));
+        push(as(`Ada (${ownerA}, same as Bram)`)(await signedGet("ada", "/api/catalog", "Different agent, same blocked owner")));
+        push(as("Cleo (a different owner)")(await signedGet("cleo", "/api/catalog", "Different owner, not blocked")));
       } finally {
         await resetDemo();
       }

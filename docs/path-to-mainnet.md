@@ -34,6 +34,8 @@ Run the facilitator with a funded sponsor account and per-merchant fee credit, o
 
 ## 6. Pilots
 
+The stages, with the exit criteria for each, are on the [roadmap page](https://countersign-live.vercel.app/roadmap).
+
 ### First pilot: one paid data API, one endpoint, one developer
 
 - **Who.** One operator of a paid data API (prices, stock or market data) that already gets agent traffic and blocks or rate-limits it by IP today.
@@ -44,7 +46,8 @@ Run the facilitator with a funded sponsor account and per-merchant fee credit, o
   2. Payment success rate: settled payments over 402 responses that an agent tried to pay (target: 99% or better).
   3. Verification latency with a warm cache (target: p95 of 25 ms or less).
   4. False refusals: verified owners refused for anything other than their own rule (target: none).
-- **Safe default and rollback.** The site's registry failure mode stays `fail_closed` for paid routes. Rollback is removing one middleware line; decisions stay in their database.
+- **Safe default.** The site's registry failure mode stays `fail_closed` for paid routes, so an outage refuses requests instead of letting them through.
+- **Rollback, rehearsed before launch.** Rollback never removes the middleware, because that would leave the endpoint unprotected. Instead the operator disables paid access (changes the charge rule to `block`) and restores the protection the endpoint had before the pilot: their previous API-key or IP policy, kept in place behind Countersign for the pilot's length. Decisions stay in their database. We rehearse this once on testnet with their developer before the pilot starts, and time it.
 - **Before real money.** Sponsor budget and per-payer limits set, key rotation for the sponsor account in a KMS, payment deduplication checked under retries (already tested on testnet), separate databases per tenant, and an on-call contact for the operator.
 
 ### After that

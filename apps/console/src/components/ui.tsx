@@ -17,9 +17,9 @@ const ICON: Record<Tone, string> = { ok: "✓", bad: "✕", warn: "!", info: "�
 /** Status chip: always icon + text, never colour alone (WCAG 1.4.1). */
 export function Chip({ tone, children, icon }: { tone: Tone; children: ReactNode; icon?: string }) {
   return (
-    <span className={cx("inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-medium whitespace-nowrap", TONE[tone])}>
+    <span className={cx("inline-flex max-w-full items-baseline gap-1 rounded-[0.75rem] border px-2 py-0.5 text-xs font-medium", TONE[tone])}>
       <span aria-hidden="true">{icon ?? ICON[tone]}</span>
-      {children}
+      <span className="min-w-0 break-words">{children}</span>
     </span>
   );
 }
