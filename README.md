@@ -217,7 +217,7 @@ Details, the verification steps and the data model: [docs/architecture.md](docs/
 - An owner can open another account from the same identity, so a ban costs them a new account. Evading it again costs a new identity.
 - The Web Bot Auth draft may change. Countersign follows draft-ietf-webbotauth-httpsig-protocol-01.
 - The owner attribute proof (18 or older) is implemented but was not tested end to end with a Browser Wallet identity before submission.
-- The browser owner pages were tested with signatures made by the SDK and with the payloads checked against each contract's schema, but not yet clicked through with a real Browser Wallet.
+- Browser Wallet sign-in on the owner page was tested with a real wallet on 6 December 2026. The add-an-agent steps were tested with SDK-made signatures and schema-checked payloads, not yet with a real wallet.
 - The live demo settles in test CCD. We did not demonstrate a live stablecoin payment. The x402 package supports protocol-level tokens such as USDR and EURR, but we had no testnet balance of them ([ADR 0004](docs/decisions/0004-asset.md)).
 - Sites are onboarded by the operator with `pnpm site`; there is no self-serve site sign-up yet.
 - The code has not had an external security review.

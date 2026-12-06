@@ -16,7 +16,7 @@ export function ProveClient({ site, owner, attribute }: { site: string; owner: s
       const c = await fetch("/api/v1/proofs/challenge", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ site, owner, attribute }) });
       const ch = (await c.json()) as { id?: string; challenge?: string; statements?: unknown; error?: string };
       if (!c.ok || !ch.id) return setS({ kind: "error", msg: ch.error ?? `Couldn't start (${c.status}).` });
-      setS({ kind: "busy", msg: "Approve the request in your wallet. Choose the identity behind the owner account." });
+      setS({ kind: "busy", msg: `In the wallet's request, pick the account ${owner.slice(0, 4)}…${owner.slice(-4)} at the top (the owner account), then approve.` });
       const vp = await wallet.requestVerifiablePresentation(ch.challenge!, ch.statements as never);
       setS({ kind: "busy", msg: "Checking the proof against Concordium…" });
       const v = await fetch("/api/v1/proofs/verify", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ challengeId: ch.id, presentation: vp.toString() }) });

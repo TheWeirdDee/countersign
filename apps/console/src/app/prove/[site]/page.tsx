@@ -24,7 +24,8 @@ export default async function ProvePage({ params, searchParams }: { params: Prom
         <ol className="mt-3 list-decimal space-y-1 pl-5">
           <li>Open this page in the browser where your Concordium Browser Wallet holds that account (testnet).</li>
           <li>Your wallet creates a zero-knowledge proof from your Concordium identity. The site learns only the yes-or-no answer, never your date of birth or name.</li>
-          <li>Countersign checks the proof against Concordium and that it comes from the identity behind the owner account, then remembers it for 30 days.</li>
+          <li>In the wallet&rsquo;s request, choose the owner account itself, <span className="font-mono">{owner.slice(0, 4)}…{owner.slice(-4)}</span>, at the top. A proof made with a different account is refused, even one from the same identity.</li>
+          <li>Countersign checks the proof against Concordium and that it was made with the owner account&rsquo;s credential, then remembers it for 30 days.</li>
         </ol>
         <ProveClient site={site} owner={owner} attribute={attribute} />
       </Card>

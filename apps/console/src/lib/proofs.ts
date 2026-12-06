@@ -2,6 +2,7 @@ import "server-only";
 import { createHash, randomBytes } from "node:crypto";
 import { q, q1 } from "@countersign/db";
 import { uuidv7 } from "@countersign/core";
+import { provesMinimumAge } from "./age";
 
 /** Attributes a site can ask an owner to prove. Only age is offered for now. */
 export const ATTRIBUTES = { ageOver18: { label: "The owner is 18 or older", minimumAge: 18 } } as const;
@@ -61,9 +62,10 @@ export async function verifyProof(challengeId: string, presentationJson: string)
   }
   if (request.challenge !== ch.challenge) return { ok: false, why: "The proof answers a different request." };
 
-  const expected = JSON.stringify((await statementsFor(ch.attribute)).map((s) => s.statement));
-  const got = JSON.stringify(request.credentialStatements.map((s) => s.statement));
-  if (expected !== got) return { ok: false, why: "The proof doesn't prove what the site asked for." };
+  if (!provesMinimumAge(request.credentialStatements, ATTRIBUTES[ch.attribute].minimumAge)) {
+    console.error("proof statement mismatch", JSON.stringify(request.credentialStatements.map((s) => s.statement)));
+    return { ok: false, why: "The proof doesn't prove what the site asked for (a date of birth at least 18 years ago). Start again from this page so the wallet gets a fresh request." };
+  }
 
   // The proving credential must be one of the owner account's credentials.
   const credIds = presentation.verifiableCredential.map((c) => String(c.credentialSubject.id).split(":").pop()!.toLowerCase());
