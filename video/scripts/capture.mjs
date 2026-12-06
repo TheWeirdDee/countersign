@@ -49,8 +49,11 @@ async function shot(page, name, rects) {
       console.warn(`  ${name}: no element for "${k}"`);
     }
   }
-  const height = await page.evaluate(() => document.documentElement.scrollHeight);
-  await page.screenshot({ path: new URL(`${name}.jpg`, OUT).pathname.replace(/^\/(\w:)/, "$1"), fullPage: true, type: "jpeg", quality: 92 });
+  // Keep each image only as tall as the camera needs: very tall layers exceed Chrome's GPU texture limit and render tiled.
+  const page_h = await page.evaluate(() => document.documentElement.scrollHeight);
+  const bottom = Math.max(H, ...Object.values(out).map((r) => r.y + r.h)) + 700;
+  const height = Math.min(page_h, bottom);
+  await page.screenshot({ path: new URL(`${name}.jpg`, OUT).pathname.replace(/^\/(\w:)/, "$1"), fullPage: true, clip: { x: 0, y: 0, width: W, height }, type: "jpeg", quality: 92 });
   meta[name] = { file: `shots/${name}.jpg`, width: W, height, rects: out, source: MODE === "live" ? "live" : "local", url: page.url(), capturedAt: new Date().toISOString() };
   console.log(`${name}: ${height}px, ${Object.keys(out).length} rects`);
 }
@@ -66,7 +69,6 @@ if (MODE === "live") {
     problemTitle: "#problem-h",
     badgeCard: p.locator(".panel", { hasText: "Badge lookup only" }),
     csCard: p.locator(".panel", { hasText: "403 bad_signature" }),
-    whyCcd: "#ccd-h",
   });
 
   // Compare: before and after one click.

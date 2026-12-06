@@ -1,5 +1,5 @@
 import React from "react";
-import { AbsoluteFill, Audio, Easing, Img, Sequence, interpolate, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
+import { AbsoluteFill, Audio, Easing, Sequence, continueRender, delayRender, interpolate, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 import shotsJson from "../public/shots/shots.json";
 import { VOICE } from "./timing";
 import { FPS, LEAD_IN_S, SCENES, type Cam, type Focus, type Fx, type Rect, type Scene, type Segment, type ShotSegment } from "./timeline";
@@ -24,6 +24,8 @@ const MONO = "'Cascadia Mono', Consolas, 'SFMono-Regular', monospace";
 const W = 1920;
 const H = 1080;
 const ease = Easing.bezier(0.45, 0, 0.2, 1);
+/** Crossfade length: each segment and scene runs this many frames into the next, which fades in over it. */
+const XF = 12;
 
 import { SCENE_FRAMES, captions } from "./timing";
 
@@ -81,20 +83,52 @@ const Cursor: React.FC<{ x: number; y: number; press: number }> = ({ x, y, press
   </div>
 );
 
+
+/** Draws only the visible part of a screenshot into a frame-sized canvas. A zoomed <img> becomes a layer several
+ *  thousand pixels wide, which headless Chrome renders tiled; a 1920x1080 canvas never does. */
+const IMAGES = new Map<string, HTMLImageElement>();
+function ShotCanvas({ file, cam }: { file: string; cam: { cx: number; cy: number; z: number } }) {
+  const ref = React.useRef<HTMLCanvasElement>(null);
+  const [img, setImg] = React.useState<HTMLImageElement | null>(() => IMAGES.get(file) ?? null);
+  const [handle] = React.useState(() => (IMAGES.has(file) ? null : delayRender(`load ${file}`)));
+  React.useEffect(() => {
+    if (img) return;
+    const i = new Image();
+    i.onload = () => {
+      IMAGES.set(file, i);
+      setImg(i);
+      if (handle !== null) continueRender(handle);
+    };
+    i.src = staticFile(file);
+  }, [file, img, handle]);
+  React.useLayoutEffect(() => {
+    const c = ref.current;
+    if (!c || !img) return;
+    const ctx = c.getContext("2d")!;
+    const k = img.naturalWidth / W; // image px per CSS px (2 for 2x captures)
+    const vw = W / cam.z;
+    const vh = H / cam.z;
+    ctx.imageSmoothingQuality = "high";
+    ctx.fillStyle = C.canvas;
+    ctx.fillRect(0, 0, W, H);
+    ctx.drawImage(img, (cam.cx - vw / 2) * k, (cam.cy - vh / 2) * k, vw * k, vh * k, 0, 0, W, H);
+  });
+  return <canvas ref={ref} width={W} height={H} style={{ position: "absolute", inset: 0 }} />;
+}
+
 function ShotView({ seg, frames }: { seg: ShotSegment; frames: number }) {
   const frame = useCurrentFrame();
   const meta = SHOTS[seg.shot];
   if (!meta) return <AbsoluteFill style={{ background: C.canvas, color: C.bad, fontFamily: FONT, fontSize: 40, alignItems: "center", justifyContent: "center" }}>missing shot {seg.shot}</AbsoluteFill>;
   const p = frames <= 1 ? 1 : frame / (frames - 1);
   const cam = camAt(meta, seg.cams, p);
-  const tl = toScreen(cam, 0, 0);
   const fx = seg.fx ?? [];
   const R = (t: string | Rect) => (typeof t === "string" ? meta.rects[t] : t);
-  const fade = interpolate(frame, [0, 10, frames - 10, frames], [0, 1, 1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+  const fade = interpolate(frame, [0, XF], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
 
   return (
-    <AbsoluteFill style={{ background: C.canvas, opacity: fade }}>
-      <Img src={staticFile(meta.file)} style={{ position: "absolute", left: tl.x, top: tl.y, width: W * cam.z, height: meta.height * cam.z }} />
+    <AbsoluteFill style={{ background: C.canvas, opacity: fade, overflow: "hidden" }}>
+      <ShotCanvas file={meta.file} cam={cam} />
       {fx.map((f, i) => {
         if (f.kind === "spotlight") {
           const r = R(f.target);
@@ -142,7 +176,7 @@ function ShotView({ seg, frames }: { seg: ShotSegment; frames: number }) {
 function Kinetic({ lines, frames }: { lines: Array<{ text: string; at: number; tone?: string }>; frames: number }) {
   const frame = useCurrentFrame();
   const p = frame / frames;
-  const out = interpolate(frame, [frames - 12, frames], [1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+  const out = interpolate(frame, [0, XF], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
   return (
     <AbsoluteFill style={{ background: `radial-gradient(ellipse at 50% 30%, #12261a 0%, ${C.canvas} 60%)`, justifyContent: "center", paddingLeft: 180, opacity: out }}>
       {lines.map((l, i) => {
@@ -162,7 +196,7 @@ function Terminal({ seg, frames }: { seg: Extract<Segment, { type: "terminal" }>
   const frame = useCurrentFrame();
   const p = frame / frames;
   const inT = interpolate(frame, [0, 14], [0, 1], { extrapolateRight: "clamp", easing: ease });
-  const out = interpolate(frame, [frames - 10, frames], [1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+  const out = interpolate(frame, [0, XF], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
   const tone = (t?: string) => (t === "ok" ? C.ok : t === "bad" ? C.bad : t === "dim" ? C.muted : C.ink);
   return (
     <AbsoluteFill style={{ background: `radial-gradient(ellipse at 50% 20%, #10201a 0%, ${C.canvas} 65%)`, alignItems: "center", justifyContent: "center", opacity: out }}>
@@ -198,7 +232,7 @@ function Hood({ frames }: { frames: number }) {
     ["valid agents refused", 0, 30, "/30"],
     ["per check, warm", 11, 0, " ms"],
   ];
-  const out = interpolate(frame, [frames - 10, frames], [1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+  const out = interpolate(frame, [0, XF], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
   return (
     <AbsoluteFill style={{ background: `radial-gradient(ellipse at 50% 10%, #12261a 0%, ${C.canvas} 60%)`, padding: "120px 150px", fontFamily: FONT, opacity: out }}>
       <div style={{ fontSize: 76, fontWeight: 650, letterSpacing: -2, color: C.ink }}>Under the hood</div>
@@ -276,7 +310,7 @@ function SceneView({ scene, frames }: { scene: Scene; frames: number }) {
     <AbsoluteFill style={{ background: C.canvas }}>
       {scene.segments.map((seg, i) => {
         const from = Math.round(seg.from * frames);
-        const dur = Math.max(1, Math.round(seg.to * frames) - from);
+        const dur = Math.max(1, Math.round(seg.to * frames) - from) + (i < scene.segments.length - 1 ? XF : 0);
         return (
           <Sequence key={i} from={from} durationInFrames={dur}>
             {seg.type === "shot" ? <ShotView seg={seg} frames={dur} /> : seg.type === "kinetic" ? <Kinetic lines={seg.lines} frames={dur} /> : seg.type === "terminal" ? <Terminal seg={seg} frames={dur} /> : seg.type === "hood" ? <Hood frames={dur} /> : <End frames={dur} />}
@@ -307,7 +341,7 @@ export const DemoVideo: React.FC = () => {
         const from = at;
         at += SCENE_FRAMES[i]!;
         return (
-          <Sequence key={s.id} from={from} durationInFrames={SCENE_FRAMES[i]!}>
+          <Sequence key={s.id} from={from} durationInFrames={SCENE_FRAMES[i]! + (i < SCENES.length - 1 ? XF : 0)}>
             <SceneView scene={s} frames={SCENE_FRAMES[i]!} />
           </Sequence>
         );

@@ -237,7 +237,7 @@ export const SCENES: Scene[] = [
         to: 1,
         label: LIVE,
         cams: [{ at: 0, focus: "title", pad: 260 }, { at: 1, focus: "yesno", pad: 220 }],
-        fx: [{ kind: "underline", target: "yesno", at: 0.5 }],
+        fx: [{ kind: "ring", target: "yesno", at: 0.5 }],
       },
     ],
   },
