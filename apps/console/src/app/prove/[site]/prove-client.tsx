@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { Button, Chip } from "@/components/ui";
-import { explainWalletError } from "@/app/app/owner/wallet";
+import { ensureConnected, explainWalletError } from "@/app/app/owner/wallet";
 
 type State = { kind: "idle" } | { kind: "busy"; msg: string } | { kind: "ok"; expiresAt: string } | { kind: "error"; msg: string };
 
@@ -13,6 +13,8 @@ export function ProveClient({ site, owner, attribute }: { site: string; owner: s
       const { detectConcordiumProvider } = await import("@concordium/browser-wallet-api-helpers");
       const wallet = await detectConcordiumProvider(3000).catch(() => null);
       if (!wallet) return setS({ kind: "error", msg: "The Concordium Browser Wallet isn't installed or enabled in this browser." });
+      setS({ kind: "busy", msg: "Connecting to the wallet. Approve the connection if it asks, and include the owner account." });
+      await ensureConnected(owner);
       setS({ kind: "busy", msg: "Preparing the request…" });
       const c = await fetch("/api/v1/proofs/challenge", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ site, owner, attribute }) });
       const ch = (await c.json()) as { id?: string; challenge?: string; statements?: unknown; error?: string };
