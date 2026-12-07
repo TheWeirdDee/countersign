@@ -1,0 +1,14 @@
+import {beforeEach,expect,it,vi} from "vitest";
+const state=vi.hoisted(()=>({cookies:new Map<string,string>(),valid:true}));
+vi.mock("server-only",()=>({}));
+vi.mock("next/headers",()=>({cookies:async()=>({get:(k:string)=>state.cookies.has(k)?{value:state.cookies.get(k)}:undefined,set:(k:string,v:string)=>state.cookies.set(k,v),delete:(k:string)=>state.cookies.delete(k)})}));
+vi.mock("@concordium/web-sdk",()=>({AccountAddress:{fromBase58:(a:string)=>a},verifyMessageSignature:async()=>state.valid}));
+vi.mock("@countersign/agent/concordium",()=>({grpcClient:()=>({getAccountInfo:async()=>({})})}));
+import {newChallenge,signIn,currentOwner,signOut} from "../src/lib/owner";
+const account="1".repeat(50);
+beforeEach(()=>{state.cookies.clear();state.valid=true;vi.stubEnv("OWNER_SESSION_SECRET","test-secret-for-owner-session");});
+it("starts an owner session only after a challenge and verified wallet signature",async()=>{expect(await currentOwner()).toBe(null);await newChallenge();expect(await signIn(account,{})).toEqual({ok:true});expect(await currentOwner()).toBe(account);await signOut();expect(await currentOwner()).toBe(null);});
+it("refuses an invalid wallet signature without issuing a session",async()=>{await newChallenge();state.valid=false;expect((await signIn(account,{})).ok).toBe(false);expect(await currentOwner()).toBe(null);});
+it("consumes a challenge so the same request cannot sign in twice",async()=>{await newChallenge();expect((await signIn(account,{})).ok).toBe(true);expect((await signIn(account,{})).ok).toBe(false);});
+it("rejects a modified session cookie",async()=>{await newChallenge();await signIn(account,{});state.cookies.set("cs_owner",state.cookies.get("cs_owner")+"x");expect(await currentOwner()).toBe(null);});
+it("rejects an expired session",async()=>{await newChallenge();await signIn(account,{});const clock=vi.spyOn(Date,"now").mockReturnValue(Date.now()+9*3600000);try{expect(await currentOwner()).toBe(null);}finally{clock.mockRestore();}});

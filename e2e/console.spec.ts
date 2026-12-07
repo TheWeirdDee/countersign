@@ -41,3 +41,16 @@ test("docs and age-proof pages render", async ({ page }) => {
     await expect(page.locator("h1").first(), p).toBeVisible();
   }
 });
+
+test("PRD new-agent entry point reaches the wallet setup flow", async ({ page }) => {
+  const response = await page.goto("/app/agents/new");
+  expect(response?.status()).toBeLessThan(400);
+  await expect(page).toHaveURL(/\/app\/owner$/);
+  await expect(page.getByRole("button", { name: /Sign in with Concordium Browser Wallet/ })).toBeVisible();
+});
+
+test("record verification states its scope and external evidence", async ({ page }) => {
+  await page.goto("/app/sites/northwind/record?verify=1");
+  await expect(page.getByRole("status")).toContainText(/Consistent:/);
+  await expect(page.getByText(/Matched finalized Concordium anchor|Internal consistency only/)).toBeVisible();
+});

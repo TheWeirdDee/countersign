@@ -67,6 +67,9 @@ export const pgStore: CountersignStore = {
 
   async takeRateToken(siteId, owner, ruleId, perMinute) {
     return tx(async (c) => {
+      // Materialize the row first. ON CONFLICT waits for a concurrent creator;
+      // SELECT FOR UPDATE then serializes every consumer, including the first.
+      await c.query("insert into rate_buckets (site_id, owner_account, rule_id, tokens, updated_at) values ($1, $2, $3, $4, now()) on conflict do nothing", [siteId, owner, ruleId, perMinute]);
       const cur = await c.query("select tokens, extract(epoch from updated_at) * 1000 as at from rate_buckets where site_id = $1 and owner_account = $2 and rule_id = $3 for update", [siteId, owner, ruleId]);
       const now = Date.now();
       const b = cur.rows[0] ? { tokens: Number(cur.rows[0].tokens), updatedAt: Number(cur.rows[0].at) } : undefined;

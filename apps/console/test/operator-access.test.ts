@@ -1,0 +1,12 @@
+import {beforeEach,expect,it,vi} from "vitest";
+const state=vi.hoisted(()=>({demo:false,session:false,role:undefined as string|undefined}));
+vi.mock("server-only",()=>({}));
+vi.mock("next/headers",()=>({cookies:async()=>({get:()=>state.session?{value:"test-session"}:undefined})}));
+vi.mock("@countersign/db",()=>({q:vi.fn(),q1:async(sql:string)=>sql.includes("from sites")?{id:"site",slug:"site",name:"Site",is_demo:state.demo}:sql.includes("from sessions")?{id:"user",username:"operator",csrf:"csrf",last_seen_at:new Date()}:sql.includes("from site_members")?(state.role?{role:state.role}:undefined):undefined}));
+import {siteAccess,csrfOk} from "../src/lib/auth";
+beforeEach(()=>{state.demo=false;state.session=false;state.role=undefined;});
+it("denies an unauthenticated private site",async()=>{expect(await siteAccess("site")).toBe(null);});
+it("allows anonymous demo reads but no edits",async()=>{state.demo=true;expect((await siteAccess("site"))?.canEdit).toBe(false);});
+it("denies an authenticated nonmember",async()=>{state.session=true;expect(await siteAccess("site")).toBe(null);});
+it("restricts a reader to viewing",async()=>{state.session=true;state.role="reader";expect((await siteAccess("site"))?.canEdit).toBe(false);});
+it("allows the site owner to edit and requires the matching CSRF token",async()=>{state.session=true;state.role="owner";const access=await siteAccess("site");expect(access?.canEdit).toBe(true);expect(csrfOk(access!.user!,"csrf")).toBe(true);expect(csrfOk(access!.user!,"forged")).toBe(false);});

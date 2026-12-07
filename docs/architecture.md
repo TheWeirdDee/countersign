@@ -77,7 +77,7 @@ A `charge` rule answers `402` with an x402 v2 `PAYMENT-REQUIRED` header: scheme 
 1. The agent SDK checks the price against its per-request and per-day budget.
 2. It signs a transfer with the agent wallet and retries the request with the payment.
 3. The verifier sends the payment to the facilitator. The facilitator checks it, submits it as a sponsored transaction (the sponsor pays the fee) and waits for finalisation.
-4. Payments are idempotent on the payload hash. Sending the same payment twice returns the first settlement and makes no second transfer.
+4. Payments are single-use on the signed-transaction payload hash. Reuse returns HTTP 402 `payment_invalid` with the original settlement receipt and never re-enters the protected handler. Applications that require transparent retries must cache their original operation result.
 
 Code: [`packages/verify/src/enforce.ts`](../packages/verify/src/enforce.ts), [`packages/verify/src/facilitator.ts`](../packages/verify/src/facilitator.ts), [`apps/facilitator/src/app.ts`](../apps/facilitator/src/app.ts) and [`packages/agent/src/pay.ts`](../packages/agent/src/pay.ts).
 

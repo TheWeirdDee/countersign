@@ -217,7 +217,7 @@ From [`RESULTS.md`](RESULTS.md), measured on 5 December 2026 against the live de
 | Check time with a warm cache (median / p95) | **11 ms / 14 ms**, server-side |
 | First check per agent (cold Concordium lookups) | 1263–1795 ms |
 | Pay per request (402 → pay → settle → 200) | settled on testnet, 6.9 s round trip |
-| The same payment sent twice | served from the first settlement; no second transfer |
+| The same payment sent twice | HTTP 402 `payment_invalid`; original receipt returned, no second execution or transfer |
 | Payment from a wallet that isn't the agent's | 402 `payer_not_agent_wallet`, nothing settled |
 | Price above the agent's per-request cap | refused by the agent before it signed anything |
 
@@ -351,3 +351,17 @@ Everything deployed, every API, every on-chain receipt and the main code. The sa
 ## Licence and security
 
 Apache-2.0, see [LICENSE](LICENSE). To report a vulnerability, see [SECURITY.md](SECURITY.md). Contributions: [CONTRIBUTING.md](CONTRIBUTING.md) and [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).
+
+### Payment retries and record verification
+
+A signed payment authorizes one execution. Sending that payment again returns HTTP 402 `payment_invalid` with the original settlement receipt in `payment-response`; it never runs the protected handler again. Check the original operation before paying again after an uncertain response. Applications that need transparent retries should persist and return the original operation result through their own idempotency mechanism.
+
+The Record page verifies the retained sequence and stored head, then reads the latest anchor transaction from Concordium, checks its sender against the configured `ANCHOR_ACCOUNT`, and compares its finalized RegisterData payload with the retained chain. It explicitly reports internal consistency only when no anchor is available or the node cannot be reached. Retention limits the range that can be checked.
+
+`/app/agents/new` is a stable entry point that redirects to the wallet sign-in and setup flow at `/app/owner`.
+
+Run the database concurrency regression with `COUNTERSIGN_DB_TEST=1` and `DATABASE_URL` set, using `pnpm exec vitest run packages/verify/test/rate-concurrency.test.ts`. It creates and removes a uniquely named disposable table without touching application buckets.
+
+The optional paid browser regression is `E2E_TESTNET_PAYMENTS=1 pnpm exec playwright test e2e/payment.spec.ts` (set the environment variable using your shell). It uses the local `.countersign/agents/ada.jwk` and `.countersign/wallets/owner-a.json` fixtures, spends 0.01 test CCD, and asserts that the original payment cannot authorize a second stock check, including a different SKU. Point `E2E_STORE_URL` at the updated store under test.
+
+`E2E_AUTHENTICATED=1 pnpm exec playwright test e2e/authenticated.spec.ts` exercises real testnet account-signature login, browser key export, owner logout, and operator login/logout using the local `.countersign` fixtures. It does not register an agent or submit an on-chain transaction.

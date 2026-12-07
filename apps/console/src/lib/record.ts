@@ -1,18 +1,46 @@
 import "server-only";
-import { anchorPayload, canonicalize, sha256Hex, uuidv7, verifyChain, type ChainReport, type ChainRow } from "@countersign/core";
-import { q, q1 } from "@countersign/db";
+import { anchorPayload, canonicalize, sha256Hex, uuidv7, verifyChain, verifyCheckpoint, type ChainReport, type ChainRow } from "@countersign/core";
+import { q, q1, tx } from "@countersign/db";
 
-/** Recompute the whole hash chain for a site from the stored rows. */
-export async function verifySiteChain(siteId: string): Promise<ChainReport & { from: number }> {
-  const rows = await q<{ id: string; seq: string; prev_hash: string; record_hash: string; entry: Record<string, unknown> }>(
-    "select id, seq, prev_hash, record_hash, entry from decisions where site_id = $1 order by seq",
-    [siteId],
-  );
-  const chain: ChainRow[] = rows.map((r) => ({ id: r.id, seq: Number(r.seq), prevHash: r.prev_hash, recordHash: r.record_hash, entry: r.entry }));
-  // Records older than the retention window are pruned, so the chain is verified from its oldest kept link.
-  const start = chain[0]?.prevHash;
-  const report = await verifyChain(chain, start);
-  return { ...report, from: chain[0]?.seq ?? 0 };
+/** Verify a consistent database snapshot against the independently finalized anchor. */
+export async function verifySiteChain(siteId: string): Promise<ChainReport & { from: number; evidence?: string }> {
+  const snapshot = await tx(async (c) => {
+    await c.query("set transaction isolation level repeatable read read only");
+    const rows = await c.query("select id, seq, prev_hash, record_hash, entry from decisions where site_id = $1 order by seq", [siteId]);
+    const site = await c.query("select chain_seq, chain_head from sites where id = $1", [siteId]);
+    const anchors = await c.query("select to_seq, chain_head, tx_hash from anchors where site_id = $1 and status = 'anchored' order by to_seq desc limit 1", [siteId]);
+    return { rows: rows.rows, site: site.rows[0], anchor: anchors.rows[0] };
+  });
+  const chain: ChainRow[] = snapshot.rows.map((r) => ({ id: r.id, seq: Number(r.seq), prevHash: r.prev_hash, recordHash: r.record_hash, entry: r.entry }));
+  const from = chain[0]?.seq ?? 0;
+  const report = await verifyChain(chain, from > 1 ? chain[0]!.prevHash : undefined);
+  const fail = (why: string, seq = Number(snapshot.site?.chain_seq ?? 0)) => ({ ...report, ok: false, from, brokenAt: { id: "", seq, why } });
+  if (!report.ok) return { ...report, from };
+  if (!snapshot.site || Number(snapshot.site.chain_seq) !== (chain.at(-1)?.seq ?? 0) || snapshot.site.chain_head !== report.head)
+    return fail("stored chain head or final sequence disagrees with the retained records");
+  if (!snapshot.anchor) return { ...report, from, evidence: "Internal consistency only: no finalized anchor is available." };
+  const anchor = snapshot.anchor;
+  const trustedAccount = process.env.ANCHOR_ACCOUNT;
+  if (!trustedAccount) return { ...report, from, evidence: "Internal consistency only: no trusted anchor account is configured." };
+  try {
+    const { grpcClient } = await import("@countersign/agent/concordium");
+    const { TransactionHash, AccountAddress } = await import("@concordium/web-sdk");
+    const status = await grpcClient().getBlockItemStatus(TransactionHash.fromHexString(anchor.tx_hash));
+    const summary = status?.status === "finalized" ? status.outcome.summary : null;
+    if (!summary || summary.type !== "accountTransaction" || summary.transactionType !== "registerData")
+      return fail("anchor transaction is not a finalized RegisterData transaction", Number(anchor.to_seq));
+    if (AccountAddress.toBase58(summary.sender) !== trustedAccount)
+      return fail("anchor was not submitted by the configured trusted account", Number(anchor.to_seq));
+    const payload = Buffer.from(summary.dataRegistered.data, "hex").toString("utf8");
+    if (payload !== anchorPayload(siteId, Number(anchor.to_seq), anchor.chain_head))
+      return fail("database anchor disagrees with finalized Concordium data", Number(anchor.to_seq));
+    const checkpoint = verifyCheckpoint(chain, Number(anchor.to_seq), anchor.chain_head);
+    if (checkpoint === "mismatch") return fail("records disagree with the finalized Concordium anchor", Number(anchor.to_seq));
+    if (checkpoint === "unavailable") return { ...report, from, evidence: "Internal consistency only: the finalized anchor is outside the retained records." };
+    return { ...report, from, evidence: `Matched finalized Concordium anchor #${anchor.to_seq}. ${from > 1 ? "Only the retained range was checked; earlier records are unavailable." : "Records start at genesis."}` };
+  } catch {
+    return { ...report, from, evidence: "Internal consistency only: Concordium anchor verification is unavailable. Retry before relying on this record." };
+  }
 }
 
 /** Anchor the site's current chain head on Concordium testnet with a RegisterData transaction. */

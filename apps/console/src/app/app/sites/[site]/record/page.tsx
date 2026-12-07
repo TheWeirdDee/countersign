@@ -63,15 +63,16 @@ export default async function RecordPage({ params, searchParams }: { params: Pro
           <p className="mt-1 text-sm"><span className="tabular">#{s?.chain_seq}</span> · <Mono>{s?.chain_head}</Mono></p>
           <form method="get" className="mt-3">
             <input type="hidden" name="verify" value="1" />
-            <Button type="submit" variant="secondary">Verify the whole chain</Button>
+            <Button type="submit" variant="secondary">Verify retained records and anchor</Button>
           </form>
+          {report?.evidence && <p className="mt-3 text-sm text-ink-2">{report.evidence}</p>}
           {report && (
             <p role="status" className="mt-3 text-sm">
               {report.ok ? (
-                <Chip tone="ok">{`Intact: ${report.checked} records from #${report.from} recomputed`}</Chip>
+                <Chip tone="ok">{`Consistent: ${report.checked} records from #${report.from} recomputed`}</Chip>
               ) : (
                 <>
-                  <Chip tone="bad">Broken</Chip> at record <a className="text-accent underline" href={`/app/sites/${site}/decisions/${report.brokenAt!.id}`}>#{report.brokenAt!.seq}</a>: {report.brokenAt!.why}
+                  <Chip tone="bad">Verification failed</Chip> at record #{report.brokenAt!.seq}: {report.brokenAt!.why}
                 </>
               )}
             </p>

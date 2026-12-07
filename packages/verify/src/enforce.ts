@@ -235,8 +235,9 @@ export function createCountersign(opts: CountersignOptions) {
     const settledResponse = (tx: string): SettleResponse => ({ success: true, transaction: tx, network: requirement.network, payer });
     if (!created) {
       if (row.status === "settled" && row.txHash) {
-        // Same signed transaction presented again: serve it, never settle twice.
-        return pass("charge", { payment: { id: row.id, ...paymentInfo, payer, walletMatch, tx: row.txHash, status: "settled" }, tags: ["payment-replay"] }, { "payment-response": encodePaymentResponseHeader(settledResponse(row.txHash)) });
+        // A payment buys one execution. Never re-enter the protected handler on a retry,
+        // even for the same URL: the handler may have side effects.
+        return refuse("charge", "payment_invalid", { why: "this payment has already been consumed; check the original result before paying again" }, { "payment-response": encodePaymentResponseHeader(settledResponse(row.txHash)) }, {}, { payment: { id: row.id, ...paymentInfo, payer, walletMatch, tx: row.txHash, status: "settled" }, tags: ["payment-replay"] });
       }
       if (row.status === "pending") return refuse("charge", "payment_failed", { why: "this payment is still settling; retry in a few seconds" }, { "retry-after": "5" }, {}, { payment: { id: row.id, ...paymentInfo, payer, walletMatch, status: "pending" } });
       return refuse("charge", "payment_failed", { why: row.error ?? "this payment already failed; sign a new one" }, { "payment-required": required() });

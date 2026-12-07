@@ -179,7 +179,7 @@ export async function measure(opts: { rounds?: number; impostorRounds?: number; 
   | Path | Result |
   |---|---|
   | Pay per request (402 → pay → settle → 200) | HTTP ${P.paid?.status}${P.paid?.tx ? `, [transaction](https://ccdexplorer.io/testnet/transaction/${P.paid.tx})` : ""}, ${P.paid?.roundTripMs} ms round trip |
-  | Same payment sent twice | HTTP ${P.duplicate?.status}; ${P.duplicate?.sameTransaction ? "served from the first settlement, no second transfer" : "see results.json"} |
+  | Same payment sent twice | HTTP ${P.duplicate?.status}; ${P.duplicate?.status === 402 && P.duplicate?.sameTransaction ? "reuse refused; original settlement receipt returned, no second execution or transfer" : "UNEXPECTED: inspect results.json"} |
   | Payment from an account other than the agent's registered wallet | HTTP ${P.wrongWallet?.status} \`${P.wrongWallet?.reason}\`, nothing settled |
   | Price above the agent's per-request cap | ${P.spendCap?.refusedBeforePaying ? "refused by the agent before any payment was signed" : "see results.json"} (${P.spendCap?.detail ?? ""}) |
 
