@@ -1,5 +1,6 @@
 "use client";
 import { usePathname } from "next/navigation";
+import { MobileNav } from "@/components/mobile-nav";
 import { cx } from "@/components/ui";
 
 const TABS = [
@@ -15,8 +16,17 @@ const TABS = [
 
 export function SiteNav({ slug }: { slug: string }) {
   const path = usePathname();
+  const links = TABS.map(([key, label]) => {
+    const href = `/app/sites/${slug}/${key}`;
+    return { href, label, current: path === href || path.startsWith(`${href}/`) || (key === "traffic" && path.includes("/decisions/")) };
+  });
   return (
-    <nav aria-label="Site" className="no-print -mx-1 flex gap-1 overflow-x-auto border-b border-line">
+    <>
+      <div className="no-print relative flex items-center justify-between gap-3 border-b border-line pb-3 lg:hidden">
+        <p className="text-sm font-medium">{links.find((link) => link.current)?.label ?? "Site navigation"}</p>
+        <MobileNav label="Site" links={links} />
+      </div>
+    <nav aria-label="Site" className="no-print -mx-1 hidden gap-1 lg:flex overflow-x-auto border-b border-line">
       {TABS.map(([k, label]) => {
         const href = `/app/sites/${slug}/${k}`;
         const active = path === href || path.startsWith(`${href}/`) || (k === "traffic" && path.includes("/decisions/"));
@@ -28,5 +38,6 @@ export function SiteNav({ slug }: { slug: string }) {
         );
       })}
     </nav>
+    </>
   );
 }

@@ -57,7 +57,16 @@ const CSS = `
           footer.bottom .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:16px;padding-top:28px;padding-bottom:28px;color:var(--muted);font-size:13px}
           footer.bottom a{color:var(--ink2)}
           main.wrap{padding-top:72px}
-          @media (max-width:720px){nav.main{display:none}main.wrap{padding-top:48px}}
+          .mobile-menu{display:none}
+          .mobile-menu summary{display:grid;place-items:center;width:44px;height:44px;cursor:pointer;border:1px solid var(--line);border-radius:6px;list-style:none}
+          .mobile-menu summary::-webkit-details-marker{display:none}
+          .mobile-menu summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+          .mobile-menu nav{position:absolute;top:100%;left:0;right:0;z-index:20;max-height:calc(100dvh - 120px);overflow-y:auto;background:var(--bg);border-bottom:1px solid var(--line);padding:16px 24px;box-shadow:0 15px 30px rgba(0,0,0,.4)}
+          .mobile-menu nav a{display:flex;align-items:center;min-height:44px;padding:8px 12px;text-decoration:none;border-radius:6px}
+          .mobile-menu nav a:hover{background:var(--raised)}
+          .brand{white-space:nowrap;flex-shrink:0}
+          @media (max-width:1100px){nav.main{display:none}.mobile-menu{display:block;margin-left:auto}header.top .wrap{gap:12px}header.top .cta{display:none}main.wrap{padding-top:48px}}
+          @media (max-width:400px){.wrap{padding-left:16px;padding-right:16px}.brand{font-size:14px}}
         `;
 
 const BANNER = "Demo store for Countersign. Orders aren't real; payments are on Concordium testnet.";
@@ -84,6 +93,16 @@ function Layout(props: { title: string; children: Child }) {
               <a href="/agents">For AI agents</a>
             </nav>
             <a class="cta" href="/agents">Agent API</a>
+            <details class="mobile-menu">
+              <summary aria-label="Store navigation">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
+              </summary>
+              <nav aria-label="Store (mobile)">
+                <a href="/">Catalogue</a>
+                <a href="/restricted">Solvents and blades (18+)</a>
+                <a href="/agents">For AI agents</a>
+              </nav>
+            </details>
           </div>
         </header>
         <main class="wrap">{props.children}</main>

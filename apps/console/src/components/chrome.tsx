@@ -1,3 +1,4 @@
+import { MobileNav } from "./mobile-nav";
 import { DEMO_SITE, REPO_URL, STORE_URL } from "@/lib/site-url";
 
 export function Logo({ size = 22 }: { size?: number }) {
@@ -22,7 +23,7 @@ export function SiteHeader() {
   return (
     <header className="no-print sticky top-0 z-40 border-b border-line-2 bg-canvas/75 backdrop-blur-md supports-[backdrop-filter]:bg-canvas/60">
       <div className="mx-auto flex h-14 max-w-6xl items-center gap-4 px-4 sm:px-6">
-        <a href="/" className="flex items-center gap-2 text-[15px] font-semibold tracking-tight" aria-label="Countersign home">
+        <a href="/" className="flex shrink-0 items-center gap-2 whitespace-nowrap text-[15px] font-semibold tracking-tight" aria-label="Countersign home">
           <Logo size={20} />
           <span>Countersign</span>
         </a>
@@ -37,18 +38,13 @@ export function SiteHeader() {
           <a href={`/app/sites/${DEMO_SITE}/traffic`} className="hidden rounded-md px-3 py-2 text-[13px] text-ink-2 hover:text-ink xl:inline-flex">
             Demo console
           </a>
-          <a href="/try" className="inline-flex h-9 items-center rounded-md bg-ink px-3.5 text-[13px] font-medium text-canvas transition-colors hover:bg-white">
+          <a href="/try" className="hidden h-11 shrink-0 items-center whitespace-nowrap rounded-md bg-ink px-3.5 text-[13px] font-medium text-canvas transition-colors hover:bg-white sm:inline-flex">
             Watch a live check
           </a>
+          <MobileNav label="Main" links={[...NAV, { href: `/app/sites/${DEMO_SITE}/traffic`, label: "Demo console" }]} action={{ href: "/try", label: "Watch a live check" }} />
         </div>
       </div>
-      <nav aria-label="Main (mobile)" className="grid grid-cols-3 border-t border-line-2 px-2 text-center text-[13px] sm:grid-cols-6 lg:hidden">
-        {NAV.map((n) => (
-          <a key={n.href} href={n.href} className="whitespace-nowrap px-2.5 py-2 text-ink-2 hover:text-ink">
-            {n.label}
-          </a>
-        ))}
-      </nav>
+
     </header>
   );
 }
