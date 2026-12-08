@@ -4,7 +4,20 @@ Countersign runs on Concordium testnet. Moving to mainnet needs configuration ch
 
 ## 1. Switch the network
 
-- **Contracts.** CIS-8004 `<10082,0>` and CIS-8 `<10081,0>` instead of `<12802,0>` and `<12801,0>`. Add a `MAINNET` network config next to `TESTNET` in [`packages/core/src/registry/types.ts`](../packages/core/src/registry/types.ts), after checking both addresses with the Agent Registry MCP's `contract_info` on mainnet.
+Every component (verifier, console, agent SDK, facilitator) reads the network from one place, `networkFromEnv()` in [`packages/core/src/registry/types.ts`](../packages/core/src/registry/types.ts). `CONCORDIUM_NETWORK=testnet` is the default. For mainnet, set:
+
+```
+CONCORDIUM_NETWORK=mainnet
+CONCORDIUM_CIS8_INDEX=10081
+CONCORDIUM_CIS8004_INDEX=10082
+CONCORDIUM_KEY_NAMESPACE=<the mainnet namespace agreed with Concordium>
+X402_NETWORK=ccd:9dd9ca4d19e9393877d2c44b70f89acb
+CONCORDIUM_GRPC_HOST=<a mainnet node>
+```
+
+There are no built-in mainnet values: if any of the first five is missing, the process stops at start-up rather than reading testnet contracts. The switch is unit-tested ([`packages/core/test/network.test.ts`](../packages/core/test/network.test.ts)).
+
+- **Contracts.** CIS-8004 `<10082,0>` and CIS-8 `<10081,0>` instead of `<12802,0>` and `<12801,0>`; check both with the Agent Registry MCP's `contract_info` on mainnet before setting them.
 - **x402 network.** `ccd:9dd9ca4d19e9393877d2c44b70f89acb` instead of the testnet genesis hash.
 - **Endpoints.** The mainnet gRPC endpoint, and `network: "mainnet"` on Agent Registry MCP calls.
 - **Asset.** A mainnet stablecoin PLT instead of CCD, so prices are stable in currency terms. The verifier and the agent SDK already take the asset and its decimals from the x402 requirement.
@@ -12,11 +25,23 @@ Countersign runs on Concordium testnet. Moving to mainnet needs configuration ch
 
 ## 2. Real identities
 
-Agent owners create accounts through Concordium's approved identity providers. Nothing changes in Countersign. Because every mainnet account traces to a real identity, an owner ban costs much more to evade there than on testnet.
+Agent owners create accounts through Concordium's approved identity providers. Nothing changes in Countersign. A block still covers one owner account: an identity can open several accounts, and Countersign doesn't link them. What mainnet adds is that every account traces to a real, verified person, so a new account can't be made without one.
 
-## 3. Facilitator
+## 3. Facilitator and the cost gate
 
-Run the facilitator with a funded sponsor account and per-merchant fee credit, or use Concordium's or a third-party Concordium x402 facilitator. The sponsor floor and the per-payer and per-day limits are already configurable (`FACILITATOR_SPONSOR_FLOOR_MICROCCD`, `FACILITATOR_MAX_PER_PAYER_HOUR`, `FACILITATOR_MAX_PER_DAY`).
+Run the facilitator with a funded sponsor account, or use Concordium's or a third-party Concordium x402 facilitator. What is in place on testnet now:
+
+- **Atomic budget reservation.** Each settlement checks the caps and reserves its estimated fee in one database transaction, under an advisory lock, before anything is submitted: a per-payer hourly cap, a per-merchant daily cap, a daily settlement cap and a daily fee budget (`FACILITATOR_MAX_PER_PAYER_HOUR`, `FACILITATOR_MAX_PER_MERCHANT_DAY`, `FACILITATOR_MAX_PER_DAY`, `FACILITATOR_MAX_FEES_PER_DAY_MICROCCD`, `FACILITATOR_FEE_ESTIMATE_MICROCCD`). The sponsor floor (`FACILITATOR_SPONSOR_FLOOR_MICROCCD`) is checked as before. Parallel settlements never exceed a cap ([`apps/facilitator/test/reserve.test.ts`](../apps/facilitator/test/reserve.test.ts), run in CI against PostgreSQL 16).
+- **Reconciliation.** The transaction hash is recorded the moment the transaction is submitted. A settlement whose finalization or response was lost stays `submitting` with its hash; `GET /reconcile` (daily cron, and after each successful settlement) reads its outcome from the chain, records the real sponsor fee, and releases reservations that were never submitted.
+- **Spend report.** `GET /budget` shows the last 24 hours: settlements, fees paid and reserved, fee per settlement, and the configured caps.
+- **Agent budgets.** The hosted demo agents keep their daily spend in the database, checked and reserved in one statement, so parallel runs on several serverless instances can't overspend.
+
+The cost gate for the mainnet canary:
+
+1. Measure the cost per successful paid request on mainnet with the launch asset and facilitator. Testnet's 635 energy per sponsored transfer (7.13 test CCD at testnet's rate) is not a mainnet figure: energy is priced in euros and converted at an on-chain rate that differs between networks.
+2. Set a minimum price per request so the sponsor's fee is at most an agreed share of it, or pass the fee on to the operator.
+3. Agree the daily fee budget and the stop threshold; at the threshold, the charge rule switches to `block` (the rollback below) until it is reviewed.
+4. Test before launch: parallel purchases at the caps, a settlement whose response is lost, and finalization delayed past the timeout.
 
 ## 4. Distribution
 

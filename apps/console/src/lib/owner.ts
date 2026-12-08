@@ -2,9 +2,11 @@ import "server-only";
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
 import { q } from "@countersign/db";
-import { McpClient, TESTNET } from "@countersign/core";
+import { McpClient, networkFromEnv } from "@countersign/core";
 import { nodeSafeFetch } from "@countersign/verify/node";
 
+/** The Concordium network this deployment reads (CONCORDIUM_NETWORK; testnet by default). */
+const NET = networkFromEnv();
 /**
  * Agent-owner sessions. The owner proves control of a Concordium account by signing a one-time message with the
  * Browser Wallet (signMessage); the console checks it against the account's on-chain credential keys. No password,
@@ -113,11 +115,11 @@ export interface OwnerAgent {
 
 /** Every CIS-8004 agent the account owns, with a live badge check each (Agent Registry MCP, indexer-backed). */
 export async function ownerAgents(account: string): Promise<{ agents: OwnerAgent[]; error?: string }> {
-  const { result, error } = await registry().call("agents_by_owner", { network: TESTNET.network, owner_account: account });
+  const { result, error } = await registry().call("agents_by_owner", { network: NET.network, owner_account: account });
   if (error) return { agents: [], error };
   const list: any[] = Array.isArray(result) ? result : ((result as any)?.agents ?? []);
   const sdk = await import("@concordium/web-sdk");
-  const contract = sdk.ContractAddress.create(BigInt(TESTNET.cis8004.index), BigInt(TESTNET.cis8004.subindex));
+  const contract = sdk.ContractAddress.create(BigInt(NET.cis8004.index), BigInt(NET.cis8004.subindex));
   const addressOf = (tokenId: string) => {
     const b = Buffer.alloc(8);
     b.writeBigUInt64LE(BigInt(tokenId));
@@ -126,7 +128,7 @@ export async function ownerAgents(account: string): Promise<{ agents: OwnerAgent
   const agents = await Promise.all(
     list.map(async (a): Promise<OwnerAgent> => {
       const tokenAddress = String(a.token_address ?? (a.token_id != null ? addressOf(String(a.token_id)) : ""));
-      const badge = tokenAddress ? (await registry().call("check_badge", { network: TESTNET.network, id: tokenAddress })).result as any : null;
+      const badge = tokenAddress ? (await registry().call("check_badge", { network: NET.network, id: tokenAddress })).result as any : null;
       let name: string | null = null;
       if (a.agent_uri) {
         try {

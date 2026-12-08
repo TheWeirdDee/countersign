@@ -13,6 +13,17 @@ Countersign checks a Web Bot Auth signature on every agent request, traces the s
 
 Live demo: https://countersign-live.vercel.app · New here? The [guide](https://countersign-live.vercel.app/guide) walks through everything end to end. Everything runs on Concordium **testnet**. The demo store, Northwind Supply, is labelled as a demo: its orders are not real and nothing ships.
 
+## For reviewers: start here
+
+| | Where | What you'll see |
+|---|---|---|
+| **Compare live** | [/compare](https://countersign-live.vercel.app/compare) | Ada's signed request gets 200; a copy of her valid badge, signed with another key, gets 403 `bad_signature`. A badge-only check lets both in. |
+| **Run all four scenarios** | [/try](https://countersign-live.vercel.app/try) | The comparison, payments in both directions, blocking an owner account, and Ada planning and buying. Every row links to its decision. |
+| **Watch the demo** | link added here when the video is published | The same flows, narrated, in about two minutes. |
+| **View on-chain proof** | [/evidence](https://countersign-live.vercel.app/evidence) | Every claim one click from its proof: live decisions, both payment receipts with the decisions they paid for, the anchored record, the age proof, measured results. |
+
+Everything runs on Concordium **testnet**.
+
 ## The problem: a valid badge doesn't prove who sent the request
 
 Sites can't tell a customer's shopping agent from a scraper, because a user-agent string or a copied badge proves nothing about who is behind the request. So they block agents by default, and the agents that would have bought something are turned away with the scrapers. Signing requests (Web Bot Auth) proves which key sent them, but a key alone doesn't say who answers for it, so a site still can't hold anyone to account or ban the person rather than the bot.
@@ -25,12 +36,12 @@ Two minutes, nothing to install:
 
 1. **Compare.** Open [Compare](https://countersign-live.vercel.app/compare) and press *Run both requests*. Ada gets **200**. An impostor holding her valid, copied badge, signing with a different key, gets **403** `bad_signature`. A badge-only check lets both in.
 2. **Pay.** In [Try it](https://countersign-live.vercel.app/try), *Pay per request*: the store answers **402** with a price of 0.01 test CCD, Ada pays from her registered wallet with the fee paid by a sponsor, and the retry gets **200**. Receipt: [`b5f95555…` on CCDExplorer](https://ccdexplorer.io/testnet/transaction/b5f955552dee9ceb9bb50297303aa0ccd9185e6fa62aa6cf0de2be1dd785e869).
-3. **Block an owner.** *Block the owner*: Bram and Ada share one owner account. Blocking that owner stops both; Cleo, with a different owner, carries on.
+3. **Block an owner account.** *Block the owner account*: Bram and Ada are registered to one owner account. Blocking that account stops both; Cleo, registered to a different account, carries on. The scenario runs on an isolated copy of the store (site `northwind-ban`), so it never refuses other visitors' requests.
 4. **Inspect.** Every row links to its decision in the [demo console](https://countersign-live.vercel.app/app/sites/northwind/traffic): what happened, why, the rule that applied, and each check with its source on Concordium. Decisions are hash-chained and the chain head is [anchored on chain](https://countersign-live.vercel.app/app/sites/northwind/record).
 
 ## Quickstart
 
-- **Protect one API endpoint (about 10 minutes, needs a Postgres database):** [`examples/protect-hono`](examples/protect-hono/). Create a site with `pnpm site create`, protect one endpoint, and see an unsigned request and a copied identity refused and a registered agent accepted.
+- **Protect one API endpoint (about 10 minutes, needs PostgreSQL 14+ with UTF8: a plain local PostgreSQL 16 or Neon both work):** [`examples/protect-hono`](examples/protect-hono/). Create a site with `pnpm site create`, protect one endpoint, and see an unsigned request and a copied identity refused and a registered agent accepted.
 - **Register an agent in the browser:** [Your agents](https://countersign-live.vercel.app/app/owner), with the Concordium Browser Wallet on testnet. Wallet setup is in the [guide](https://countersign-live.vercel.app/guide#wallet).
 - **Register an agent from the command line:** [docs/quickstart-agent.md](docs/quickstart-agent.md).
 
@@ -101,7 +112,7 @@ This runs the whole demo (console, store, agent host, facilitator). To protect y
 You need, before the commands:
 
 - Node 22+ and pnpm 11.
-- A Postgres 16 database (Neon's free plan works): `DATABASE_URL`.
+- A PostgreSQL 14+ database with UTF8 encoding: `DATABASE_URL`. Hosts ending in `.neon.tech` use Neon's WebSocket driver; any other host (a local PostgreSQL 16, Docker, a managed server) uses plain TCP. `DATABASE_DRIVER=pg|neon` overrides the guess. CI runs the protect-an-API quickstart against `postgres:16` on every push.
 - Funded testnet accounts, exported from the Concordium Browser Wallet (test CCD comes from its faucet): a sponsor for transaction fees (`FACILITATOR_SPONSOR_*`), a paying agent wallet (`ADA_WALLET_*`), and optionally an anchor account (`ANCHOR_*`).
 - Agent keys (`ADA_AGENT_JWK` and the others) from `pnpm countersign init`. The demo agents' registrations on testnet are tied to the maintainer's keys, so with your own keys you register your own agents ([Set up your agent](#set-up-your-agent)).
 - Optional: an OpenAI-compatible endpoint for Ada's planner (`LLM_*`).
@@ -123,7 +134,7 @@ What success looks like: `pnpm dev` prints four listening addresses. Open http:/
 ### How it works
 
 1. **The agent signs.** Each request carries an HTTP Message Signature (RFC 9421) from the agent's Ed25519 key, and a `Signature-Agent` header pointing to the agent's signed key directory.
-2. **Countersign traces the key to a person.** It verifies the signature and the directory, then asks Concordium: which account bound this key (CIS-8), which registered agent uses it (CIS-8004), and does the agent's on-chain card and badge match? Concordium accounts belong to identity-verified people.
+2. **Countersign traces the key to an identity-verified owner account.** It verifies the signature and the directory, then asks Concordium: which account bound this key (CIS-8), which registered agent uses it (CIS-8004), and does the agent's on-chain card and badge match? Concordium accounts belong to identity-verified people.
 3. **Your rule decides.** Allow, charge per request with x402, rate-limit or ban the owner. A ban applies to every agent bound to that owner's account. Each decision is written to a hash chain that is anchored on Concordium, with a plain-words explanation.
 
 ```mermaid
@@ -217,20 +228,71 @@ From [`RESULTS.md`](RESULTS.md), measured on 5 December 2026 against the live de
 | Check time with a warm cache (median / p95) | **11 ms / 14 ms**, server-side |
 | First check per agent (cold Concordium lookups) | 1263–1795 ms |
 | Pay per request (402 → pay → settle → 200) | settled on testnet, 6.9 s round trip |
-| The same payment sent twice | HTTP 402 `payment_invalid`; original receipt returned, no second execution or transfer |
+| The same payment sent twice | HTTP 402 `payment_invalid`, original receipt returned, no second execution or transfer. Measured 8 December 2026 on the live store (commit `7539423`) with [`e2e/payment.spec.ts`](e2e/payment.spec.ts); payment [`c04ceb53…`](https://ccdexplorer.io/testnet/transaction/c04ceb53d592e375d577f39c4b706a539759e0af04799c04798b40fa9bfb916d). Until 7 December the middleware answered 200 from the first settlement instead (see [RESULTS.md](RESULTS.md)). |
 | Payment from a wallet that isn't the agent's | 402 `payer_not_agent_wallet`, nothing settled |
 | Price above the agent's per-request cap | refused by the agent before it signed anything |
 
-Misses: none in this run. The same run against a badge-only check (the common approach) let both Ada and the impostor in; try it at [/compare](https://countersign-live.vercel.app/compare).
+Rows without a date are from the 5 December run. Misses: none in this run. The same run against a badge-only check (the common approach) let both Ada and the impostor in; try it at [/compare](https://countersign-live.vercel.app/compare).
+
+### Evidence index
+
+Each claim with where it was observed, its result and a link that proves it. The [evidence page](https://countersign-live.vercel.app/evidence) shows the same, read live.
+
+| Claim | Environment | Result | Proof | Date |
+|---|---|---|---|---|
+| A copied badge is refused, the real agent allowed | live, testnet | Ada 200, copy 403 `bad_signature` | [/compare](https://countersign-live.vercel.app/compare) | every run |
+| Ada pays the store | live, testnet | 0.01 test CCD, 402 → paid → 200 | [receipt](https://ccdexplorer.io/testnet/transaction/ff62ad88901b4158873c158603bfad45f43227832893715355a943c79c58b045) · [decision](https://countersign-live.vercel.app/app/sites/northwind/decisions/01a254a5-9651-7c23-b9f5-3c2e3f5180a3) | 8 Dec 2026 |
+| Cleo pays Ada (agent to agent) | live, testnet | 0.02 test CCD, 402 → paid → 200 | [receipt](https://ccdexplorer.io/testnet/transaction/bae0bb5a0237fd6ce68efeb843d447809d7135b8a8db6ff445bae0b64fdf2f6e) · [decision](https://countersign-live.vercel.app/app/sites/ada-quotes/decisions/01a254a5-b478-70d1-81c7-6abbf61f17d1) | 8 Dec 2026 |
+| A payment can't pay twice | live store, commit `7539423` | 402 `payment_invalid` on reuse | [payment](https://ccdexplorer.io/testnet/transaction/c04ceb53d592e375d577f39c4b706a539759e0af04799c04798b40fa9bfb916d) · [test](e2e/payment.spec.ts) | 8 Dec 2026 |
+| Sponsored fee, read from the chain | testnet | 635 energy; sponsor paid 7.132417–7.138462 test CCD; agent paid 0 | the three receipts above | 8 Dec 2026 |
+| Decision record anchored | live, testnet | records #275–#343 | [anchor](https://ccdexplorer.io/testnet/transaction/8ef4634a8eb5293fd0cc5362d9e663a4708a877ea75865c9c31fffa1d2f44f00) · [recompute](https://countersign-live.vercel.app/app/sites/northwind/record?verify=1) | 8 Dec 2026 |
+| Age proof (Concordium ID, zero knowledge) | live, testnet, real Browser Wallet | accepted for `4CjZ…Rwvd` | [RESULTS.md](RESULTS.md#owner-page-with-a-real-browser-wallet) | 6 Dec 2026 |
+| A rule that needs the proof refuses until it exists | live, testnet | Ada → `/restricted`: 403 `attribute_required` | [decision](https://countersign-live.vercel.app/app/sites/northwind/decisions/01a254c7-0ede-711b-b9b2-e7bef42356df) | 8 Dec 2026 |
+| Impostors refused / valid agents refused / check time | live, testnet, commit `06ea989` | 30/30 · 0/30 · 11 ms median | [RESULTS.md](RESULTS.md) | 5 Dec 2026 |
+| Quickstart on plain PostgreSQL 16 | CI (`postgres:16`) and locally | migrate, site create, 403 · 403 · 200 | [ci.yml](.github/workflows/ci.yml) | every push |
+| Sponsor caps hold under parallel settlements | CI, PostgreSQL 16 | never over the cap; duplicates settle once | [reserve.test.ts](apps/facilitator/test/reserve.test.ts) | every push |
+
+Not shown yet: one owner account going from refused, to proof, to allowed. The proof above and the refusal above are each real, but they belong to different accounts.
+
+## Pricing and fees
+
+Operators set the price. Agents pay it. A sponsor pays the network fee. Countersign itself is open source.
+
+| Who | What they pay or set |
+|---|---|
+| The operator (your API) | Sets a price per request in a charge rule: amount, asset, paths. The price goes to the operator's own Concordium account. Self-hosting Countersign costs nothing; there is no hosted plan yet. |
+| The agent | Pays the price from the wallet registered for it on Concordium, within its owner's per-request and per-day budget. Paying from any other account is refused. The agent pays no network fee. |
+| The sponsor (the facilitator) | Co-signs each payment and pays its network fee, within a daily fee budget, a per-merchant cap and a per-payer hourly cap, reserved atomically at settlement. On this demo the sponsor is Countersign's own testnet account. |
+
+**Demo prices:** 0.01 test CCD per live stock check on the demo store, 0.02 test CCD per quote from Ada's agent service. They are in test CCD, chosen to make the flow visible, and are not a pricing proposal.
+
+**Measured fee:** each sponsored transfer used 635 energy and cost the sponsor 7.132417–7.138462 test CCD (read from the chain, 8 December 2026), far more than the demo prices. Concordium prices energy in euros and converts it with an on-chain exchange rate, and testnet's rate is not mainnet's, so this says nothing about mainnet cost.
+
+**The cost gate before any production price** (stage 3 of the roadmap):
+
+1. Measure the cost per successful paid request on mainnet, with the launch asset and facilitator.
+2. Set a minimum price per request so the sponsor's fee is at most an agreed share of it, or pass the fee on.
+3. Cap the sponsor: daily fee budget (`FACILITATOR_MAX_FEES_PER_DAY_MICROCCD`), per-merchant cap (`FACILITATOR_MAX_PER_MERCHANT_DAY`), per-payer cap (`FACILITATOR_MAX_PER_PAYER_HOUR`). These are enforced now, in one database transaction per settlement; `GET /budget` on the facilitator shows the last 24 hours.
+4. Stop paid access when the budget is reached, and reconcile any payment whose response was lost against the chain before retrying: the facilitator records the transaction hash at submission and `GET /reconcile` (daily cron) settles the books from the chain.
+
+## The first pilot
+
+**Who:** an operator with one paid inventory or pricing endpoint: a parts supplier's stock API, a price-quote API, a data feed that agents already call and that the operator wants to charge for or limit.
+
+**What it runs:** one endpoint in local mode with the [Hono quickstart](examples/protect-hono/) (Express and Next.js work the same way), one rule (verified owners pay per request; everything else keeps today's behaviour), 30 days on testnet, with the rollback rehearsed before day one.
+
+**What 30 days measure:** time from clone to the first verified request on their endpoint (target under 30 minutes); the share of agent traffic that arrives signed and verifies; valid agents refused for anything other than their own rule (target none); payment success rate (target 99% or more) and sponsor cost per paid request; check time p95 with a warm cache (target 25 ms or less); every place their developer got stuck.
+
+**Interested?** [Open a pilot enquiry](https://github.com/TheWeirdDee/countersign/issues/new?title=Pilot%20enquiry) on GitHub. Please don't include keys or private data.
 
 ## Limits and roadmap
 
 ### Limits
 
-- Testnet only. No mainnet keys or real funds are used.
+- Testnet only. No mainnet keys or real funds are used. Every component reads its network from one switch, `CONCORDIUM_NETWORK` (testnet by default). Any other network must be given in full (registry contracts, key namespace, x402 network); there are no built-in mainnet values, so a missing one stops the process instead of falling back to testnet.
 - Testnet identities are test identities. Anyone can get one, so a testnet owner check proves less than a mainnet one would.
 - Revocation (an unbound key, a deregistered agent) is seen within the cache TTL: 60 seconds by default. A site that opts into `allow_cached` can keep using a cached result for up to 10 minutes while the registry is unreachable.
-- An owner can open another account from the same identity, so a ban costs them a new account. Evading it again costs a new identity.
+- A block covers one owner account. One Concordium identity can open several accounts, so a blocked owner can come back with another account and new agents. Countersign doesn't link accounts of the same identity; doing that would need identity disclosure, which Concordium reserves for legal process.
 - The Web Bot Auth draft may change. Countersign follows draft-ietf-webbotauth-httpsig-protocol-01.
 - The owner age proof (18 or older) was tested end to end with a real Browser Wallet identity on 6 December 2026 (accepted, see [RESULTS.md](RESULTS.md)). Anyone with a testnet identity can try it at [/prove/northwind](https://countersign-live.vercel.app/prove/northwind); the proof is recorded for the account that made it.
 - The owner page was tested with a real Browser Wallet on 6 December 2026: sign-in, binding a new key (CIS-8) and registering it (CIS-8004, agent #1808). Publishing and pinning the Agent Card from the browser (steps 5 and 6) need a host you control and were not tested that way; the CLI path for them was used for Ada, Bram and Cleo.
@@ -240,7 +302,7 @@ Misses: none in this run. The same run against a badge-only check (the common ap
 
 ### Roadmap
 
-Four gated stages, each with exit criteria: live testnet (done), a 30-day private testnet pilot with one API operator, a capped mainnet canary, then controlled expansion. See the [roadmap page](https://countersign-live.vercel.app/roadmap). The configuration changes for mainnet, the first pilot and the rollback plan are in [docs/path-to-mainnet.md](docs/path-to-mainnet.md).
+Four gated stages, each with exit criteria (the pilot and the cost gate are above): live testnet (done), a 30-day private testnet pilot with one API operator, a capped mainnet canary, then controlled expansion. See the [roadmap page](https://countersign-live.vercel.app/roadmap). The configuration changes for mainnet, the first pilot and the rollback plan are in [docs/path-to-mainnet.md](docs/path-to-mainnet.md).
 
 ## Resources
 
@@ -256,6 +318,7 @@ Everything deployed, every API, every on-chain receipt and the main code. The sa
 
 - [Home](https://countersign-live.vercel.app)
 - [Compare: Ada vs the impostor](https://countersign-live.vercel.app/compare)
+- [Evidence: every claim with its proof](https://countersign-live.vercel.app/evidence)
 - [Try it: live scenarios](https://countersign-live.vercel.app/try)
 - [Docs](https://countersign-live.vercel.app/docs)
 - [Guide: end to end](https://countersign-live.vercel.app/guide)

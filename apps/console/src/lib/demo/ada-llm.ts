@@ -1,5 +1,5 @@
 import "server-only";
-import { STORE_URL } from "@/lib/site-url";
+import { STORE_URL, DEMO_SITE } from "@/lib/site-url";
 import type { StepResult } from "./types";
 import { agentFetch } from "./agents";
 import { parseResult } from "./runner";
@@ -152,7 +152,16 @@ export async function runAdaPlanner(goal: string, onStep: (s: StepResult) => voi
       const r = parseResult(res.headers.get("countersign-result"));
       if (name === "place_order" && res.ok) ordered = true;
       const label = name === "get_catalog" ? "Ada reads the catalogue" : name === "get_stock" ? `Ada checks live stock for ${String(args.sku)}` : "Ada places the order";
-      push({ agent: "Ada", label, request: `${init.method ?? "GET"} ${path}`, status: res.status, ms, decisionId: r.decision, outcome: r.outcome, reason: r.reason, action: r.action, owner: r.owner, payment: lastPayment });
+      let orderUrl: string | undefined;
+      if (name === "place_order" && res.ok) {
+        try {
+          const u = (JSON.parse(body) as { url?: string }).url;
+          if (u && u.startsWith("/orders/")) orderUrl = `${STORE_URL}${u}`;
+        } catch {
+          /* no link */
+        }
+      }
+      push({ agent: "Ada", label, request: `${init.method ?? "GET"} ${path}`, site: DEMO_SITE, status: res.status, ms, decisionId: r.decision, outcome: r.outcome, reason: r.reason, action: r.action, owner: r.owner, payment: lastPayment, orderUrl });
       // Keep the model's context small: the catalogue is trimmed to the fields it needs.
       let content = body.slice(0, 6000);
       try {

@@ -11,6 +11,10 @@ import { bySku, PRODUCTS } from "./catalog";
 
 const SITE = process.env.STORE_SITE_SLUG ?? "northwind";
 const cs = localCountersign(SITE);
+// An isolated copy of the catalogue for the console's "Block the owner" scenario: its own Countersign site, so a demo
+// block or rate-limit there never affects requests to /api/*.
+const BAN_SITE = process.env.STORE_BAN_SITE_SLUG ?? "northwind-ban";
+const csBan = localCountersign(BAN_SITE);
 type Env = { Variables: { countersign: Decision } };
 export const app = new Hono<Env>();
 
@@ -189,6 +193,10 @@ app.get("/agents", (c) =>
 // Everything below is protected by Countersign.
 app.use("/api/*", countersign(cs));
 app.use("/restricted", countersign(cs));
+app.use("/ban-demo/api/*", countersign(csBan));
+app.get("/ban-demo/api/catalog", (c) =>
+  c.json({ store: "Northwind Supply (demo, block scenario)", products: PRODUCTS.filter((p) => !p.restricted).map(({ sku, name, category, priceEur }) => ({ sku, name, category, priceEur })), decision: c.get("countersign").id }),
+);
 
 app.get("/api/catalog", (c) =>
   c.json({ store: "Northwind Supply (demo)", products: PRODUCTS.filter((p) => !p.restricted).map(({ sku, name, category, priceEur }) => ({ sku, name, category, priceEur })), decision: c.get("countersign").id }),

@@ -1,5 +1,5 @@
 /**
- * Idempotent setup of the two demo sites and their rules (no decisions, payments or other activity are
+ * Idempotent setup of the demo sites (the store, its isolated block-scenario copy, Ada's quote service) and their rules (no decisions, payments or other activity are
  * created here: those come only from real requests).
  *
  *   DATABASE_URL=… STORE_PAY_TO=<store account> ADA_PAY_TO=<Ada's agent wallet> \
@@ -36,6 +36,20 @@ const SITES: SiteSeed[] = [
       { name: "Catalogue: 5 a minute per owner", match: { methods: ["GET"], paths: ["/api/catalog"], outcomes: ["verified"] }, action: { type: "rate_limit", perMinute: 5 } },
       { name: "Verified agents may order", match: { methods: ["POST"], paths: ["/api/checkout"], outcomes: ["verified"] }, action: { type: "allow" } },
       { name: "API needs a verified agent", match: { paths: ["/api/**", "/restricted"], outcomes: ["unverified"] }, action: { type: "block" } },
+    ],
+  },
+  {
+    // Used only by Try it's "Block the owner" scenario (store path /ban-demo/api/catalog), so its block and rate-limit
+    // usage stay apart from the main store.
+    slug: "northwind-ban",
+    name: "Northwind block scenario (isolated)",
+    hostname: process.env.STORE_HOST ?? "northwind-countersign.vercel.app",
+    payTo: null,
+    isDemo: true,
+    unsignedDefault: "block",
+    rules: [
+      { name: "Catalogue: 5 a minute per owner", match: { methods: ["GET"], paths: ["/ban-demo/api/catalog"], outcomes: ["verified"] }, action: { type: "rate_limit", perMinute: 5 } },
+      { name: "API needs a verified agent", match: { paths: ["/ban-demo/**"], outcomes: ["unverified"] }, action: { type: "block" } },
     ],
   },
   {

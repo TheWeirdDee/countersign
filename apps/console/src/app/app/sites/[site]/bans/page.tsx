@@ -25,7 +25,7 @@ export default async function BansPage({ params, searchParams }: { params: Promi
           No owners are blocked right now.
           {a.site.is_demo && (
             <>
-              {" "}To see one, run <a className="text-accent underline" href="/try">Block the owner</a> on Try it: it blocks Bram&rsquo;s owner, shows Bram and Ada refused and Cleo allowed, then lifts the block.
+              {" "}To see one, run <a className="text-accent underline" href="/try">Block the owner account</a> on Try it: it blocks the owner account of Bram and Ada on an isolated copy of this store (site northwind-ban), shows both refused and Cleo allowed, then lifts the block.
             </>
           )}
         </Empty>
@@ -68,7 +68,7 @@ export default async function BansPage({ params, searchParams }: { params: Promi
           <BanForm slug={site} csrf={a.user.csrf} owner={owner} />
         ) : (
           <p className="text-sm text-muted">
-            {a.site.is_demo ? <>On the public demo site, use <a className="text-accent underline" href="/try">Try it → Block the owner</a> to see a block in action. </> : null}
+            {a.site.is_demo ? <>On the public demo site, use <a className="text-accent underline" href="/try">Try it → Block the owner account</a> to see a block in action. </> : null}
             <a className="text-accent underline" href={`/login?next=/app/sites/${site}/bans`}>Sign in</a> as a site owner to block owners.
           </p>
         )}

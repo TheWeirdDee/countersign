@@ -2,7 +2,8 @@ import { signRequest, type Ed25519PrivateJwk } from "@countersign/core";
 import type { PaymentPayload, PaymentRequired, PaymentRequirements, SettleResponse } from "@x402/core/types";
 import { decodePaymentRequiredHeader, decodePaymentResponseHeader, encodePaymentSignatureHeader } from "@x402/core/http";
 
-export const CONCORDIUM_TESTNET = "ccd:4221332d34e1694168c2a0c0b3fd0f27";
+export { X402_TESTNET as CONCORDIUM_TESTNET } from "@countersign/core";
+import { networkFromEnv } from "@countersign/core";
 
 export type RefusalKind = "owner_banned" | "attribute_required" | "rate_limited" | "payment_invalid" | "payment_failed" | "payer_not_agent_wallet" | "over_budget" | "invalid" | "host_blocked";
 export interface RefusalEvent {
@@ -31,6 +32,11 @@ export interface SpendLedger {
   spentToday(asset: string): Promise<bigint>;
   reserve(asset: string, atomic: bigint): Promise<void>;
   release(asset: string, atomic: bigint): Promise<void>;
+  /**
+   * Check and reserve in one step: reserve only if today's spend plus `atomic` stays within `cap`. Ledgers shared by
+   * several processes (a database) should implement it, so parallel payments can't pass the check together.
+   */
+  tryReserve?(asset: string, atomic: bigint, cap: bigint): Promise<boolean>;
 }
 export class MemoryLedger implements SpendLedger {
   private day = "";
@@ -53,6 +59,13 @@ export class MemoryLedger implements SpendLedger {
   async release(asset: string, atomic: bigint) {
     this.roll();
     this.spent.set(asset, (this.spent.get(asset) ?? 0n) - atomic);
+  }
+  async tryReserve(asset: string, atomic: bigint, cap: bigint) {
+    this.roll();
+    const next = (this.spent.get(asset) ?? 0n) + atomic;
+    if (next > cap) return false;
+    this.spent.set(asset, next);
+    return true;
   }
 }
 
@@ -177,7 +190,7 @@ export function createSignedFetch(opts: SignedFetchOptions) {
 
   async function pay(url: string, init: RequestInit & { maxPrice?: string }, first: Response): Promise<CountersignResponse> {
     const host = new URL(url).host;
-    const network = opts.payments!.network ?? CONCORDIUM_TESTNET;
+    const network = opts.payments!.network ?? networkFromEnv().x402;
     const required: PaymentRequired = decodePaymentRequiredHeader(first.headers.get("payment-required")!);
     const req = required.accepts.find((a) => a.scheme === "exact" && a.network === network);
     if (!req) {
@@ -194,7 +207,8 @@ export function createSignedFetch(opts: SignedFetchOptions) {
       perReq === undefined || perDay === undefined ? `no budget configured for ${req.asset}`
       : atomic > toAtomic(perReq, dec) ? `price ${fromAtomic(atomic, dec)} ${req.asset} exceeds maxPerRequest ${perReq}`
       : capFromCaller !== undefined && atomic > capFromCaller ? `price ${fromAtomic(atomic, dec)} ${req.asset} exceeds max_price ${init.maxPrice}`
-      : (await ledger.spentToday(req.asset)) + atomic > toAtomic(perDay, dec) ? `today's spend would exceed maxPerDay ${perDay} ${req.asset}`
+      : !ledger.tryReserve && (await ledger.spentToday(req.asset)) + atomic > toAtomic(perDay, dec) ? `today's spend would exceed maxPerDay ${perDay} ${req.asset}`
+      : ledger.tryReserve && !(await ledger.tryReserve(req.asset, atomic, toAtomic(perDay, dec))) ? `today's spend would exceed maxPerDay ${perDay} ${req.asset}`
       : undefined;
     if (why) {
       await refuse({ kind: "over_budget", host, url, status: 402, detail: why });
@@ -202,7 +216,7 @@ export function createSignedFetch(opts: SignedFetchOptions) {
       out.countersign = { result: first.headers.get("countersign-result") ?? undefined };
       return out;
     }
-    await ledger.reserve(req.asset, atomic);
+    if (!ledger.tryReserve) await ledger.reserve(req.asset, atomic);
     let header: string;
     try {
       const built = await opts.payments!.scheme.createPaymentPayload(2, req);

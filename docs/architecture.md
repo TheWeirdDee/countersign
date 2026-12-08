@@ -66,7 +66,7 @@ Every request produces a decision. It holds the outcome, the reason, each check 
 
 - **Anchoring.** A daily cron, or the Anchor button in the console, writes the chain head to Concordium with a `RegisterData` transaction from the anchor account.
 - **Verify chain.** This recomputes every hash and compares the heads with the anchors.
-- **Incident export.** An owner's decisions over a time range can be exported as JSON or printable HTML, with the chain proof included.
+- **Incident export.** An operator can download one owner account's decisions as a JSON file (`GET /api/v1/sites/<site>/incidents?owner=<account>`, also the *Export incident file* button on the owner page). The file carries each decision with its record hash and the SHA-256 of the whole file, so it can be checked against the site's hash chain and its anchors. There is no printable HTML version.
 
 Code: [`packages/core/src/chain.ts`](../packages/core/src/chain.ts) and [`apps/console/src/lib/record.ts`](../apps/console/src/lib/record.ts).
 

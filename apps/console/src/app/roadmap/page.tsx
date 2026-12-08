@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Card, Chip, PageTitle } from "@/components/ui";
 import { REPO_URL } from "@/lib/site-url";
+import { PilotBlock, PricingBlock } from "@/components/business";
 
 export const metadata: Metadata = {
   title: "Roadmap",
@@ -59,12 +60,13 @@ const STAGES: Stage[] = [
     status: "later",
     goal: "The same pilot endpoint on mainnet, with real identities and capped real payments.",
     scope: [
-      "Production identity and Agent Registry configuration (mainnet contracts, endpoints and x402 network).",
+      "Production identity and Agent Registry configuration: one switch, CONCORDIUM_NETWORK=mainnet with the mainnet contracts, key namespace and x402 network given explicitly (no built-in values, so a missing one stops start-up instead of falling back to testnet).",
       "Payments capped per request and per day, in the launch asset (a mainnet stablecoin).",
       "Separate production credentials, sponsor and anchor keys in a KMS, and separate tenant data.",
     ],
     exit: [
-      "Payments reconcile exactly under retries and delayed finality: no double charge, no unpaid 200.",
+      "Cost gate passed: cost per successful paid request measured on mainnet, a minimum price set from it, and the sponsor's daily fee budget and stop threshold agreed.",
+      "Payments reconcile exactly under retries and delayed finality: no double charge, no unpaid 200 (sponsor budget reserved atomically at settlement and interrupted settlements reconciled by transaction hash, both in place on testnet).",
       "Tested and passed: registry outage (fails closed), stale revocation (a revoked agent is refused within the cache window), sponsor account running low, and an operator pausing payments.",
       "An external security review of the verifier is done and its findings fixed.",
       "On-call contact and incident steps agreed with the operator.",
@@ -109,7 +111,7 @@ export default function RoadmapPage() {
               </div>
               <p className="mt-2 text-ink-2">{s.goal}</p>
               <div className="mt-5 grid gap-6 md:grid-cols-2">
-                <div>
+                <div className="min-w-0 break-anywhere">
                   <h3 className="text-sm font-medium text-ink">Scope</h3>
                   <ul className="mt-2 list-disc space-y-1.5 pl-5 text-sm text-ink-2">
                     {s.scope.map((x) => (
@@ -117,7 +119,7 @@ export default function RoadmapPage() {
                     ))}
                   </ul>
                 </div>
-                <div>
+                <div className="min-w-0 break-anywhere">
                   <h3 className="text-sm font-medium text-ink">Exit criteria</h3>
                   <ul className="mt-2 list-disc space-y-1.5 pl-5 text-sm text-ink-2">
                     {s.exit.map((x) => (
@@ -130,6 +132,19 @@ export default function RoadmapPage() {
           </li>
         ))}
       </ol>
+      <section id="pilot" className="mt-14 scroll-mt-20" aria-labelledby="pilot-h">
+        <h2 id="pilot-h" className="text-2xl font-semibold tracking-tight">Stage 2 in detail: the first pilot</h2>
+        <div className="mt-5">
+          <PilotBlock />
+        </div>
+      </section>
+      <section id="pricing" className="mt-14 scroll-mt-20" aria-labelledby="pricing-h">
+        <h2 id="pricing-h" className="text-2xl font-semibold tracking-tight">Pricing, fees and the cost gate for stage 3</h2>
+        <p className="mt-2 text-sm text-ink-2">No production price is set until the mainnet canary has measured what a paid request really costs.</p>
+        <div className="mt-5">
+          <PricingBlock />
+        </div>
+      </section>
       <p className="mt-8 text-sm text-ink-2">
         The configuration changes for mainnet, the first pilot in detail, and the rollback plan are in{" "}
         <a className="text-accent underline" href={`${REPO_URL}/blob/main/docs/path-to-mainnet.md`}>

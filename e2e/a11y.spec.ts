@@ -2,7 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import { STORE } from "./urls";
 
-const PAGES = ["/", "/guide", "/roadmap", "/prove/northwind", "/try", "/compare", "/docs", "/app/agents", "/app/owner", "/prove/northwind?owner=3i86D8Zw8G2NXeMPgXKen7LTf71g16TK1mW8zkVkpkd2j1s6he", "/app/sites/northwind/traffic", STORE, `${STORE}/agents`];
+const PAGES = ["/", "/guide", "/roadmap", "/evidence", "/prove/northwind", "/try", "/compare", "/docs", "/app/agents", "/app/owner", "/prove/northwind?owner=3i86D8Zw8G2NXeMPgXKen7LTf71g16TK1mW8zkVkpkd2j1s6he", "/app/sites/northwind/traffic", STORE, `${STORE}/agents`];
 
 for (const p of PAGES) {
   test(`axe: no WCAG 2.2 A/AA violations on ${p}`, async ({ page }) => {

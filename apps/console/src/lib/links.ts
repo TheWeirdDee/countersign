@@ -1,3 +1,6 @@
+/** The published demo video. Empty until it is uploaded; pages show the link only when it is set. */
+export const VIDEO_URL = "";
+
 /** Every deployed URL, API, receipt and main code path. Shown on /docs#resources; the README has the same list. */
 export const LINKS: Array<[string, Array<[string, string]>]> = [
   [
@@ -10,6 +13,10 @@ export const LINKS: Array<[string, Array<[string, string]>]> = [
       [
         "Guide: end to end",
         "https://countersign-live.vercel.app/guide"
+      ],
+      [
+        "Evidence: every claim with its proof",
+        "https://countersign-live.vercel.app/evidence"
       ],
       [
         "Roadmap: rollout stages and exit criteria",

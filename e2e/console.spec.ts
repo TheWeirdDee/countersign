@@ -35,7 +35,7 @@ test("owner page asks for a wallet sign-in, and the owner API refuses without a 
 });
 
 test("docs and age-proof pages render", async ({ page }) => {
-  for (const p of ["/docs", "/guide", "/roadmap", "/prove/northwind", "/prove/northwind?owner=3i86D8Zw8G2NXeMPgXKen7LTf71g16TK1mW8zkVkpkd2j1s6he", "/app/agents", "/try"]) {
+  for (const p of ["/docs", "/guide", "/roadmap", "/evidence", "/prove/northwind", "/prove/northwind?owner=3i86D8Zw8G2NXeMPgXKen7LTf71g16TK1mW8zkVkpkd2j1s6he", "/app/agents", "/try"]) {
     const res = await page.goto(p);
     expect(res?.status(), p).toBeLessThan(400);
     await expect(page.locator("h1").first(), p).toBeVisible();
@@ -53,4 +53,19 @@ test("record verification states its scope and external evidence", async ({ page
   await page.goto("/app/sites/northwind/record?verify=1");
   await expect(page.getByRole("status")).toContainText(/Consistent:/);
   await expect(page.getByText(/Matched finalized Concordium anchor|Internal consistency only/)).toBeVisible();
+});
+
+test("evidence page: proof one click from the homepage, receipts link to the decisions they paid for", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("link", { name: /View on-chain proof/ }).first().click();
+  await expect(page).toHaveURL(/\/evidence$/);
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Every claim");
+  for (const id of ["compare", "payments", "block", "identity", "record", "measured"]) await expect(page.locator(`#${id}`)).toBeVisible();
+  // Each payment receipt's decision link lives under the site that charged it.
+  const decisions = page.locator("#payments").getByRole("link", { name: /Decision it paid for/ });
+  await expect(decisions.first()).toBeVisible();
+  const hrefs = await decisions.evaluateAll((as) => as.map((a) => a.getAttribute("href")));
+  expect(hrefs.some((h) => h?.startsWith("/app/sites/northwind/decisions/"))).toBe(true);
+  expect(hrefs.some((h) => h?.startsWith("/app/sites/ada-quotes/decisions/"))).toBe(true);
+  for (const h of hrefs) expect((await page.request.get(h!)).status(), h!).toBe(200);
 });

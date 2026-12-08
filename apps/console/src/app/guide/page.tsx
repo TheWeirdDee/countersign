@@ -95,7 +95,7 @@ export default function GuidePage() {
               {[
                 ["Agent", "A program (often AI) that calls websites and APIs on someone’s behalf. It signs each request with its own key."],
                 ["Owner", "The person who answers for the agent: a Concordium account with a verified identity. Sites never see the owner’s name, only the account."],
-                ["Badge", "The agent’s entry in Concordium’s Agent Registry, pointing at its key. A badge alone can be copied; the signature can’t."],
+                ["Badge", "The agent’s entry in Concordium’s Agent Registry, pointing at its key. A badge alone can be copied. A valid signature needs the agent’s private key and covers one request, so it can’t be reused."],
                 ["Decision", "What Countersign did with one request (allow, charge, block), why, and which check or rule decided. Every decision is recorded and can be opened."],
               ].map(([k, v]) => (
                 <Card key={k} className="p-4 text-sm">

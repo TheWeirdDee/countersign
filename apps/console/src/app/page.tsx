@@ -5,6 +5,10 @@ import type { Decision } from "@countersign/core";
 import { ActionChip, Display, Eyebrow, LinkButton, OutcomeChip, Window, cx } from "@/components/ui";
 import { getSite, listAnchors, listDecisions } from "@/lib/data";
 import { DEMO_SITE, REPO_URL, STORE_URL } from "@/lib/site-url";
+import { allEvidence } from "@/lib/evidence";
+import { VIDEO_URL } from "@/lib/links";
+import { PilotBlock, PricingBlock } from "@/components/business";
+import { Motion } from "@/components/motion";
 import results from "@/generated/results.json";
 
 export const dynamic = "force-dynamic";
@@ -163,6 +167,33 @@ async function AnchorLink() {
   }
 }
 
+/** The proof, one click from the top of the page: the latest real comparison, both payments and the anchor. */
+async function EvidenceStrip() {
+  const e = await allEvidence();
+  const ccd = (a: string) => (Number(a) / 1e6).toFixed(2);
+  const items: Array<{ k: string; v: React.ReactNode; tone: string; href?: string; sub: string }> = [
+    { k: "Copied badge", v: e.copyRefused ? `${e.copyRefused.status} ${e.copyRefused.reason}` : "403 bad_signature", tone: "text-bad", href: e.copyRefused ? `/app/sites/${e.copyRefused.site}/decisions/${e.copyRefused.id}` : "/compare", sub: e.adaAllowed ? `Ada, same request: ${e.adaAllowed.status} allowed` : "Ada, same request: 200" },
+    { k: "Ada pays the store", v: e.adaPays ? `${ccd(e.adaPays.amountAtomic)} test CCD` : "402 → paid → 200", tone: "text-accent", href: e.adaPays ? explorerTx(e.adaPays.tx) : "/try", sub: e.adaPays ? `tx ${e.adaPays.tx.slice(0, 10)}… · fee sponsored` : "run it in Try it" },
+    { k: "Cleo pays Ada", v: e.cleoPays ? `${ccd(e.cleoPays.amountAtomic)} test CCD` : "agent to agent", tone: "text-accent", href: e.cleoPays ? explorerTx(e.cleoPays.tx) : "/try", sub: e.cleoPays ? `tx ${e.cleoPays.tx.slice(0, 10)}… · fee sponsored` : "run it in Try it" },
+    { k: "Record anchored", v: e.anchor ? `#${e.anchor.fromSeq}–#${e.anchor.toSeq}` : "hash-chained", tone: "text-ok", href: e.anchor ? explorerTx(e.anchor.tx) : `/app/sites/${DEMO_SITE}/record`, sub: e.anchor ? `on Concordium, ${e.anchor.at.slice(0, 10)}` : "anchored daily" },
+  ];
+  return (
+    <ul className="grid gap-px overflow-hidden rounded-2xl border border-line bg-line-2 sm:grid-cols-2 lg:grid-cols-4">
+      {items.map((i) => (
+        <li key={i.k} className="bg-surface">
+          <a href={i.href} className="group block h-full p-5 transition-colors hover:bg-raised" {...(i.href?.startsWith("http") ? { target: "_blank", rel: "noreferrer" } : {})}>
+            <p className="eyebrow !text-[10px]">{i.k}</p>
+            <p className={cx("mt-2 font-mono text-[15px] font-medium", i.tone)}>{i.v}</p>
+            <p className="mt-1 font-mono text-[11px] text-muted group-hover:text-ink-2">
+              {i.sub} <Arrow />
+            </p>
+          </a>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 /* ---------- page ---------- */
 
 const FAQ: Array<[string, React.ReactNode]> = [
@@ -197,22 +228,47 @@ export default function Home() {
   return (
     <div className="overflow-x-clip">
       {/* Hero */}
-      <section className="glow mx-auto max-w-6xl px-4 pt-20 text-center sm:px-6 md:pt-28">
-        <Eyebrow className="justify-center">For API and website operators</Eyebrow>
-        <Display as="h1" a="Let verified AI agents" b="use your API." className="mx-auto mt-6 max-w-5xl text-[2.5rem] sm:text-6xl md:text-[4.25rem]" />
-        <p className="mx-auto mt-6 max-w-2xl text-[15px] leading-relaxed text-ink-2">
+      <Motion />
+      <section className="glow mx-auto max-w-6xl px-4 pt-20 text-center sm:px-6 md:pt-28" data-hero>
+        <div data-hero-item>
+          <Eyebrow className="justify-center">For API and website operators</Eyebrow>
+        </div>
+        <div data-hero-item>
+          <Display as="h1" a="Let verified AI agents" b="use your API." className="mx-auto mt-6 max-w-5xl text-[2.5rem] sm:text-6xl md:text-[4.25rem]" />
+        </div>
+        <p data-hero-item className="mx-auto mt-6 max-w-2xl text-[15px] leading-relaxed text-ink-2">
           A purchasing agent needs your stock API. A scraper can copy its public badge. Countersign checks that the caller controls the registered key, then lets you allow
           the request, charge for it, or block every agent registered to the same owner account.
         </p>
-        <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+        <div data-hero-item className="mt-8 flex flex-wrap items-center justify-center gap-3">
           <LinkButton href="/compare">
-            Run the live demo <Arrow />
+            Compare live <Arrow />
           </LinkButton>
-          <LinkButton href="/docs#protect" variant="secondary">
-            Protect an API <Arrow />
+          <LinkButton href="/try" variant="secondary">
+            Run all four scenarios <Arrow />
+          </LinkButton>
+          {VIDEO_URL && (
+            <LinkButton href={VIDEO_URL} variant="secondary">
+              ▶ Watch the demo
+            </LinkButton>
+          )}
+          <LinkButton href="/evidence" variant="secondary">
+            View on-chain proof <Arrow />
           </LinkButton>
         </div>
-        <div className="mt-10 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs text-muted">
+        <div className="mt-8 text-left" data-hero-item>
+          <Suspense fallback={<div className="h-[6.5rem] rounded-2xl border border-line bg-surface" />}>
+            <EvidenceStrip />
+          </Suspense>
+          <p className="mt-2 text-center text-xs text-muted">
+            The latest real results from Concordium testnet. Every tile opens its trace or its transaction; all of them are on the{" "}
+            <a className="text-ink-2 underline hover:text-ink" href="/evidence">
+              evidence page
+            </a>
+            .
+          </p>
+        </div>
+        <div data-hero-item className="mt-10 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs text-muted">
           <span className="eyebrow !text-[10px]">Built on</span>
           {["Web Bot Auth", "Concordium ID", "CIS-8 · CIS-8004", "x402", "MCP"].map((x) => (
             <span key={x} className="font-mono text-ink-2">
@@ -221,12 +277,20 @@ export default function Home() {
           ))}
         </div>
 
-        <Window className="mx-auto mt-14 max-w-5xl text-left" title={`${new URL(STORE_URL).host} · latest real decisions`} right={<span className="eyebrow !text-[10px] text-ok">● live</span>}>
+        <div data-parallax="0.04">
+        <Window className="mx-auto mt-14 max-w-5xl text-left" title={`${new URL(STORE_URL).host} · recent traffic`} right={<span className="eyebrow !text-[10px] text-ok">● live</span>}>
           <Suspense fallback={<p className="p-6 text-sm text-muted">Loading the latest decisions…</p>}>
             <HeroTrace />
           </Suspense>
         </Window>
-        <p className="mt-4 text-xs text-muted">The two decisions above are read live from the demo store&rsquo;s decision log on Concordium testnet. Request excerpts further down this page are illustrative and shortened.</p>
+        </div>
+        <p className="mt-4 text-xs text-muted">
+          Recent traffic: the latest allowed and the latest refused request on the demo store, from any visitor&rsquo;s run, read live from its decision log. They are not a controlled comparison; for that, open{" "}
+          <a className="text-ink-2 underline hover:text-ink" href="/compare">
+            Compare
+          </a>
+          . Request excerpts further down this page are illustrative and shortened.
+        </p>
       </section>
 
       {/* The problem */}
@@ -242,15 +306,15 @@ export default function Home() {
           </p>
         </div>
         <div className="mt-10 grid gap-4 md:grid-cols-2">
-          <div className="panel p-6">
+          <div data-reveal className="panel p-6">
             <p className="eyebrow !text-[10px]">Badge lookup only</p>
             <p className="mt-3 text-sm text-ink-2">A copy of Ada&rsquo;s badge, signed with someone else&rsquo;s key.</p>
-            <p className="mt-4 font-mono text-sm text-warn">check_badge → valid · request allowed</p>
+            <p className="mt-4 font-mono text-sm text-warn" data-stamp="0.1">check_badge → valid · request allowed</p>
           </div>
-          <div className="panel p-6">
+          <div data-reveal className="panel p-6">
             <p className="eyebrow !text-[10px]">Countersign</p>
             <p className="mt-3 text-sm text-ink-2">The same request. The signature is checked against the key bound to Ada&rsquo;s owner on Concordium.</p>
-            <p className="mt-4 font-mono text-sm text-bad">403 bad_signature · refused</p>
+            <p className="mt-4 font-mono text-sm text-bad" data-stamp="0.45">403 bad_signature · refused</p>
           </div>
         </div>
         <a href="/compare" className="mt-6 inline-flex gap-1 text-sm text-ink-2 hover:text-ink">
@@ -265,7 +329,7 @@ export default function Home() {
           Built for API operators first.
         </h2>
         <div className="mt-10 grid gap-4 md:grid-cols-[1.4fr_1fr]">
-          <div className="panel p-6 md:p-8">
+          <div data-reveal className="panel p-6 md:p-8">
             <p className="eyebrow !text-[10px]">API and website operators</p>
             <p className="mt-3 text-xl font-semibold tracking-tight">Let paying agents in, keep scrapers out.</p>
             <ul className="mt-4 list-disc space-y-1.5 pl-5 text-sm text-ink-2">
@@ -277,7 +341,7 @@ export default function Home() {
               Protect an API <Arrow />
             </a>
           </div>
-          <div className="panel p-6 md:p-8">
+          <div data-reveal className="panel p-6 md:p-8">
             <p className="eyebrow !text-[10px]">Agent builders</p>
             <p className="mt-3 text-xl font-semibold tracking-tight">Get through the sites that check.</p>
             <ul className="mt-4 list-disc space-y-1.5 pl-5 text-sm text-ink-2">
@@ -297,15 +361,18 @@ export default function Home() {
         <h2 id="use-h" className="display mt-5 text-4xl md:text-5xl">
           Four steps, about ten minutes.
         </h2>
-        <ol className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <ol className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4" data-seq>
           {[
             ["Protect one endpoint", "Create your site from the command line, then mount the middleware on one route.", "pnpm site create my-api"],
             ["Set a rule", "Allow verified owners, charge per request, rate-limit or block an owner.", "charge 0.01 CCD"],
             ["Send a signed request", "From your agent, or the example's check script: unsigned, copied, and your own.", "pnpm check"],
             ["Inspect the decision", "Each request gets a decision: what happened, why, and every check behind it.", "403 bad_signature"],
           ].map(([t, d, c], i) => (
-            <li key={t} className="panel flex flex-col p-5">
-              <span className="font-mono text-xs text-muted">{i + 1}</span>
+            <li key={t} className="panel relative flex flex-col p-5" data-seq-item>
+              <span className="flex items-center gap-2 font-mono text-xs text-muted">
+                {i + 1}
+                {i < 3 && <span aria-hidden="true" data-seq-line className="hidden h-px flex-1 bg-gradient-to-r from-accent/60 to-transparent lg:block" />}
+              </span>
               <p className="mt-2 font-medium text-ink">{t}</p>
               <p className="mt-1 flex-1 text-sm text-ink-2">{d}</p>
               <code className="mt-4 block rounded-md border border-line-2 bg-canvas px-3 py-2 font-mono text-[11px] text-ink-2 break-anywhere">{c}</code>
@@ -325,15 +392,15 @@ export default function Home() {
           Three things it needs, on one chain.
         </h2>
         <div className="mt-10 grid gap-4 md:grid-cols-3">
-          <div className="panel flex flex-col p-6">
+          <div data-reveal className="panel flex flex-col p-6">
             <p className="eyebrow !text-[10px]">Identity</p>
-            <p className="mt-3 text-sm text-ink-2">Every account traces to a verified identity, so a ban sticks to a person. Owners prove attributes, such as being 18 or older, with zero-knowledge proofs.</p>
+            <p className="mt-3 text-sm text-ink-2">Every account traces to a verified identity, so a block on an owner account can&rsquo;t be shed by registering a new bot. Owners prove attributes, such as being 18 or older, with zero-knowledge proofs.</p>
             <p className="mt-4 flex-1 font-mono text-[12px] text-ok">Age proof accepted · only yes or no shared</p>
             <a href="/guide#prove" className="mt-4 text-sm text-ink-2 hover:text-ink">
               Try an age proof <Arrow />
             </a>
           </div>
-          <div className="panel flex flex-col p-6">
+          <div data-reveal className="panel flex flex-col p-6">
             <p className="eyebrow !text-[10px]">Agent Registry</p>
             <p className="mt-3 text-sm text-ink-2">The agent is registered to its owner (CIS-8004) and its key is bound to the same account (CIS-8). Countersign reads both for every new key.</p>
             <p className="mt-4 flex-1 font-mono text-[12px] text-ok">Ada 200 verified · copy 403</p>
@@ -341,7 +408,7 @@ export default function Home() {
               Run the comparison <Arrow />
             </a>
           </div>
-          <div className="panel flex flex-col p-6">
+          <div data-reveal className="panel flex flex-col p-6">
             <p className="eyebrow !text-[10px]">Sponsored x402</p>
             <p className="mt-3 text-sm text-ink-2">A charge rule answers 402 with a price; the agent pays from its registered wallet and a sponsor covers the network fee.</p>
             <p className="mt-4 flex-1 font-mono text-[12px] text-ok break-anywhere">
@@ -360,13 +427,46 @@ export default function Home() {
         </div>
       </section>
 
+      {/* Pricing and fees */}
+      <section id="pricing" className="mx-auto max-w-6xl scroll-mt-20 px-4 pt-28 sm:px-6" aria-labelledby="pricing-h">
+        <Eyebrow>Pricing and fees</Eyebrow>
+        <div className="mt-5 grid items-end gap-6 md:grid-cols-[1.4fr_1fr]">
+          <h2 id="pricing-h" className="display text-balance text-4xl md:text-5xl">
+            <span className="block text-ink">You set the price.</span>
+            <span className="block text-muted">Agents pay it. A sponsor pays the fee.</span>
+          </h2>
+          <p className="text-[15px] leading-relaxed text-ink-2 md:pb-2">Countersign is open source and free to run yourself. Prices on this demo are test CCD, set to make the flow visible; production prices wait for measured mainnet costs.</p>
+        </div>
+        <div className="mt-10">
+          <PricingBlock compact />
+        </div>
+        <a href="/docs#pricing" className="mt-6 inline-flex gap-1 text-sm text-ink-2 hover:text-ink">
+          Fees and the cost gate in detail <Arrow />
+        </a>
+      </section>
+
+      {/* Pilot */}
+      <section id="pilot" className="mx-auto max-w-6xl scroll-mt-20 px-4 pt-28 sm:px-6" aria-labelledby="pilot-h">
+        <Eyebrow>The first pilot</Eyebrow>
+        <div className="mt-5 grid items-end gap-6 md:grid-cols-[1.4fr_1fr]">
+          <h2 id="pilot-h" className="display text-balance text-4xl md:text-5xl">
+            <span className="block text-ink">One paid endpoint.</span>
+            <span className="block text-muted">Thirty days. Measured.</span>
+          </h2>
+          <p className="text-[15px] leading-relaxed text-ink-2 md:pb-2">Next on the roadmap: one outside API operator protects one endpoint on testnet, with the rollback rehearsed before day one.</p>
+        </div>
+        <div className="mt-10">
+          <PilotBlock />
+        </div>
+      </section>
+
       {/* Live evidence and roadmap */}
       <section className="mx-auto max-w-6xl px-4 pt-28 sm:px-6" aria-labelledby="feed">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <Eyebrow>Live on Concordium testnet</Eyebrow>
             <h2 id="feed" className="display mt-4 text-3xl md:text-4xl">
-              Live evidence
+              Recent traffic
             </h2>
           </div>
           <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
@@ -381,13 +481,19 @@ export default function Home() {
             </a>
           </div>
         </div>
-        <p className="mt-3 max-w-2xl text-sm text-muted">The latest checks on the demo store. Each row opens its full trace: the checks, their sources on Concordium, and the rule that decided.</p>
-        <div className="panel mt-8 overflow-hidden">
+        <p className="mt-3 max-w-2xl text-sm text-muted">
+          The latest checks on the demo store, from anyone&rsquo;s runs: a mix of allowed and refused requests, not a controlled comparison. Each row opens its full trace. The curated proof, with receipts, is on the{" "}
+          <a className="text-ink-2 underline hover:text-ink" href="/evidence">
+            evidence page
+          </a>
+          .
+        </p>
+        <div data-reveal className="panel mt-8 overflow-hidden">
           <Suspense fallback={<p className="px-5 py-8 text-sm text-muted">Loading live checks…</p>}>
             <LiveFeed />
           </Suspense>
         </div>
-        <div className="panel mt-4 flex flex-wrap items-center justify-between gap-4 p-5">
+        <div data-reveal className="panel mt-4 flex flex-wrap items-center justify-between gap-4 p-5">
           <p className="text-sm text-ink-2">
             <span className="font-medium text-ink">What&rsquo;s next:</span> a 30-day private testnet pilot with one API operator, then a capped mainnet canary. Each stage has exit criteria.
           </p>
@@ -434,10 +540,10 @@ export default function Home() {
         <div className="mt-5 grid items-end gap-6 md:grid-cols-[1.4fr_1fr]">
           <Display a="Signed, not claimed." b="A copied badge gets nothing." className="text-4xl md:text-6xl" />
           <p className="text-[15px] leading-relaxed text-ink-2 md:pb-2">
-            Every request carries a Web Bot Auth signature from the agent&rsquo;s key, plus a link to its signed key directory. A user-agent string can be copied. A signature can&rsquo;t.
+            Every request carries a Web Bot Auth signature from the agent&rsquo;s key, plus a link to its signed key directory. A user-agent string can be copied. A signature can only be made with the agent&rsquo;s private key, and it covers one request: its method, host and path, an expiry and a one-time nonce. A captured signature can&rsquo;t be moved to another request or replayed.
           </p>
         </div>
-        <div className="panel mt-10 grid gap-px overflow-hidden bg-line-2 md:grid-cols-[1fr_1.3fr]">
+        <div data-reveal className="panel mt-10 grid gap-px overflow-hidden bg-line-2 md:grid-cols-[1fr_1.3fr]">
           <div className="grid-bg flex flex-col justify-center bg-surface p-8">
             <p className="eyebrow !text-[10px]">The agent</p>
             <p className="mt-3 text-2xl font-semibold tracking-tight">Ada</p>
@@ -484,27 +590,27 @@ export default function Home() {
       <section className="mx-auto max-w-6xl px-4 pt-32 sm:px-6">
         <Eyebrow>Step two · Concordium names the owner</Eyebrow>
         <div className="mt-5 grid items-end gap-6 md:grid-cols-[1.4fr_1fr]">
-          <Display a="One owner." b="Every agent bound to them." className="text-4xl md:text-6xl" />
+          <Display a="One owner account." b="Every agent bound to it." className="text-4xl md:text-6xl" />
           <p className="text-[15px] leading-relaxed text-ink-2 md:pb-2">
-            The key is bound to an identity-verified Concordium account (CIS-8), and the agent is registered to the same account (CIS-8004). Your rules act on that person, not on one bot or one IP.
+            The key is bound to an identity-verified Concordium account (CIS-8), and the agent is registered to the same account (CIS-8004). Your rules act on that owner account, not on one bot or one IP.
           </p>
         </div>
-        <div className="panel grid-bg mt-10 p-6 md:p-10">
+        <div data-reveal className="panel grid-bg mt-10 p-6 md:p-10">
           <div className="flex items-center justify-between font-mono text-[11px] text-muted">
-            <span>Demo store · rule: block owner 3i86…6he</span>
+            <span>Demo store · rule: block owner account 3i86…6he</span>
             <span className="hidden sm:inline">the ban scenario in Try it</span>
           </div>
           <div className="mt-8 grid gap-6 md:grid-cols-2">
             <OwnerGroup owner="3i86…6he" banned agents={["Ada", "Bram"]} />
             <OwnerGroup owner="3S6m…ZYoT" agents={["Cleo"]} />
           </div>
-          <p className="mt-6 font-mono text-[11px] text-muted">● One ban stops both of the owner&rsquo;s agents. Another owner&rsquo;s agent carries on.</p>
+          <p className="mt-6 font-mono text-[11px] text-muted">● One block stops both agents registered to that account. An agent of another account carries on.</p>
         </div>
         <div className="mt-8 grid gap-6 text-sm md:grid-cols-3">
           {[
             ["Allow by owner.", "Verified owners get in. Unsigned traffic follows your default."],
-            ["Limit the owner.", "Rate limits count every agent registered to the owner's account, together."],
-            ["Block the owner account.", "A ban refuses every agent bound to that account. To come back, the owner needs a new account; evading again needs a new identity."],
+            ["Limit the owner account.", "Rate limits count every agent registered to the account, together."],
+            ["Block the owner account.", "A block refuses every agent registered to that account. It covers one account: an owner can open another from the same identity, and Countersign doesn't link them."],
           ].map(([t, d]) => (
             <div key={t} className="border-t border-line pt-4">
               <p className="font-medium text-ink">{t}</p>
@@ -527,7 +633,7 @@ export default function Home() {
             Watch Ada pay for live stock <Arrow />
           </a>
         </div>
-        <div className="panel space-y-3 p-5">
+        <div data-reveal className="panel space-y-3 p-5" data-seq>
           <PayStep n="1" title="402 Payment required" detail="0.01 CCD for GET /api/stock · pay to the store" tone="warn" />
           <PayStep n="2" title="Paid from Ada's agent wallet" detail="within maxPerRequest and maxPerDay" tone="accent" />
           <PayStep
@@ -587,7 +693,7 @@ await f("${STORE_URL}/api/stock?sku=NW-1001");`}
               ))}
             </ul>
           </Feature>
-          <Feature eyebrow="Record" title="A record you can prove." sub="Decisions are hash-chained, and the chain head is anchored on Concordium. Verify the chain or export an incident file for any owner." href={`/app/sites/${DEMO_SITE}/record`} cta="Open the record">
+          <Feature eyebrow="Record" title="A record you can prove." sub="The site keeps every decision in its own database, hash-chained. Once a day the chain head is anchored on Concordium, so a later edit to an anchored record is detectable. Verify the chain, or export one owner account's decisions as a JSON incident file." href={`/app/sites/${DEMO_SITE}/record`} cta="Open the record">
             <div className="rounded-lg border border-line bg-canvas p-3 font-mono text-[11px] leading-5 text-muted">
               <p>hash = sha256(prev_hash ‖ JCS(decision))</p>
               <p className="mt-2">
@@ -634,8 +740,11 @@ await f("${STORE_URL}/api/stock?sku=NW-1001");`}
         <Display a="Stop blocking every agent." b="Allow the ones someone answers for." className="mx-auto mt-6 max-w-5xl text-4xl md:text-[3.5rem]" />
         <p className="mx-auto mt-5 max-w-md text-[15px] text-ink-2">Run the four scenarios yourself, live on Concordium testnet.</p>
         <div className="mt-8 flex flex-wrap justify-center gap-3">
-          <LinkButton href="/compare">
-            Run the live demo <Arrow />
+          <LinkButton href="/try">
+            Run the four scenarios <Arrow />
+          </LinkButton>
+          <LinkButton href="/evidence" variant="secondary">
+            See the evidence <Arrow />
           </LinkButton>
           <LinkButton href={REPO_URL} variant="secondary">
             Read the source <Arrow />
@@ -654,7 +763,7 @@ function OwnerGroup({ owner, agents, banned }: { owner: string; agents: string[]
           <p className="eyebrow !text-[10px]">Owner</p>
           <p className="mt-1 font-mono text-sm text-ink">{owner}</p>
         </div>
-        <span className={cx("rounded-full border px-2 py-0.5 text-xs font-medium", banned ? "border-bad/30 text-bad" : "border-ok/30 text-ok")}>
+        <span data-stamp={banned ? "0.3" : "0.6"} className={cx("rounded-full border px-2 py-0.5 text-xs font-medium", banned ? "border-bad/30 text-bad" : "border-ok/30 text-ok")}>
           {banned ? "⊘ Blocked" : "✓ Allowed"}
         </span>
       </div>
@@ -673,7 +782,7 @@ function OwnerGroup({ owner, agents, banned }: { owner: string; agents: string[]
 function PayStep({ n, title, detail, tone }: { n: string; title: string; detail: React.ReactNode; tone: "warn" | "accent" | "ok" }) {
   const c = { warn: "text-warn border-warn/30", accent: "text-accent border-accent/30", ok: "text-ok border-ok/30" }[tone];
   return (
-    <div className="flex items-start gap-4 rounded-xl border border-line bg-raised p-4">
+    <div className="flex items-start gap-4 rounded-xl border border-line bg-raised p-4" data-seq-item>
       <span className={cx("flex h-7 w-7 shrink-0 items-center justify-center rounded-full border font-mono text-xs", c)}>{n}</span>
       <div className="min-w-0">
         <p className="text-sm font-medium text-ink">{title}</p>
@@ -685,7 +794,7 @@ function PayStep({ n, title, detail, tone }: { n: string; title: string; detail:
 
 function Feature({ eyebrow, title, sub, href, cta, children }: { eyebrow: string; title: string; sub: string; href: string; cta: string; children: React.ReactNode }) {
   return (
-    <div className="panel flex min-w-0 flex-col p-6 md:p-8">
+    <div data-reveal className="panel flex min-w-0 flex-col p-6 md:p-8">
       <p className="eyebrow !text-[10px]">{eyebrow}</p>
       <h3 className="mt-4 text-xl font-semibold tracking-tight">{title}</h3>
       <p className="mt-2 text-sm text-muted">{sub}</p>
@@ -699,7 +808,7 @@ function Feature({ eyebrow, title, sub, href, cta, children }: { eyebrow: string
 
 function Stat({ label, value, note, highlight }: { label: string; value: string; note: string; highlight?: boolean }) {
   return (
-    <div className={cx("rounded-2xl border p-6", "border-line bg-surface")}>
+    <div data-reveal className={cx("rounded-2xl border p-6", "border-line bg-surface")}>
       <p className="text-sm text-ink-2">{label}</p>
       <p className="display mt-5 text-4xl tabular">{value}</p>
       <p className="mt-4 border-t border-line pt-4 text-xs leading-relaxed text-muted">{note}</p>

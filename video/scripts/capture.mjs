@@ -112,7 +112,7 @@ if (MODE === "live") {
 
   // Try it: pay.
   await p.goto(LIVE + "/try", { waitUntil: "networkidle" });
-  await shot(p, "try-before", { payBtn: p.getByRole("button", { name: "Pay for a stock check" }), banBtn: p.getByRole("button", { name: "Block Bram's owner" }) });
+  await shot(p, "try-before", { payBtn: p.getByRole("button", { name: "Pay for a stock check" }), banBtn: p.getByRole("button", { name: "Block Bram's owner account" }) });
   await p.getByRole("button", { name: "Pay for a stock check" }).click();
   await p.getByText(/^Done: \d+ decisions? below/).waitFor({ timeout: 180000 });
   await p.waitForTimeout(800);
@@ -130,12 +130,12 @@ if (MODE === "live") {
   meta["try-pay"].tx = tx;
 
   // Try it: ban.
-  await p.getByRole("button", { name: "Block Bram's owner" }).click();
+  await p.getByRole("button", { name: "Block Bram's owner account" }).click();
   await p.getByText(/^Done: \d+ decisions? below/).waitFor({ timeout: 180000 });
   await p.waitForTimeout(800);
   const row = (t) => p.locator("#stream ~ div ol > li", { hasText: t }).last();
   await shot(p, "try-ban", {
-    banBtn: p.getByRole("button", { name: "Block Bram's owner" }),
+    banBtn: p.getByRole("button", { name: "Block Bram's owner account" }),
     stream: "#stream",
     list: "#stream ~ div ol",
     bramBlocked: row(/is blocked/),

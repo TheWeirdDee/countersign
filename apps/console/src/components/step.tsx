@@ -68,10 +68,19 @@ export function StepRow({ s }: { s: StepResult }) {
         </ol>
       )}
       {s.error && <p className="text-sm text-bad">{s.error}</p>}
-      {s.decisionId && (
-        <a className="text-sm text-accent underline" href={`/app/sites/${DEMO_SITE}/decisions/${s.decisionId}`}>
-          Full trace for decision {s.decisionId.slice(0, 8)}
-        </a>
+      {(s.decisionId || s.orderUrl) && (
+        <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+          {s.decisionId && (
+            <a className="text-accent underline" href={`/app/sites/${s.site ?? DEMO_SITE}/decisions/${s.decisionId}`}>
+              Full trace for decision {s.decisionId.slice(0, 8)}
+            </a>
+          )}
+          {s.orderUrl && (
+            <a className="text-accent underline" href={s.orderUrl} target="_blank" rel="noreferrer">
+              The demo order it created
+            </a>
+          )}
+        </p>
       )}
     </li>
   );

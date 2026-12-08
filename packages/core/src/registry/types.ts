@@ -52,3 +52,27 @@ export const TESTNET: NetworkConfig = {
   cis8004: { index: 12802, subindex: 0 },
   keyNamespace: "solana:testnet",
 };
+
+/** x402 (CAIP-2) id of Concordium testnet, used by the payment middleware, agents and facilitator. */
+export const X402_TESTNET = "ccd:4221332d34e1694168c2a0c0b3fd0f27";
+
+/**
+ * The network every component reads Concordium from. CONCORDIUM_NETWORK=testnet (the default) uses the values above.
+ * Any other network must be given in full: CONCORDIUM_CIS8_INDEX, CONCORDIUM_CIS8004_INDEX, CONCORDIUM_KEY_NAMESPACE
+ * and X402_NETWORK. There are no built-in mainnet values on purpose: a missing one is an error, never a fallback to
+ * testnet contracts. The switch is one place, checked at start-up (see docs/path-to-mainnet.md).
+ */
+export function networkFromEnv(env: Record<string, string | undefined> = typeof process === "undefined" ? {} : process.env): NetworkConfig & { x402: string } {
+  const name = env.CONCORDIUM_NETWORK ?? "testnet";
+  if (name === "testnet") return { ...TESTNET, x402: env.X402_NETWORK ?? X402_TESTNET };
+  if (name !== "mainnet" && name !== "devnet") throw new Error(`CONCORDIUM_NETWORK must be testnet, mainnet or devnet (got "${name}")`);
+  const need = ["CONCORDIUM_CIS8_INDEX", "CONCORDIUM_CIS8004_INDEX", "CONCORDIUM_KEY_NAMESPACE", "X402_NETWORK"] as const;
+  const missing = need.filter((k) => !env[k]);
+  if (missing.length) throw new Error(`CONCORDIUM_NETWORK=${name} needs ${missing.join(", ")}; there are no built-in values for it`);
+  const idx = (k: string) => {
+    const v = Number(env[k]);
+    if (!Number.isInteger(v) || v < 0) throw new Error(`${k} must be a contract index`);
+    return { index: v, subindex: 0 };
+  };
+  return { network: name, cis8: idx("CONCORDIUM_CIS8_INDEX"), cis8004: idx("CONCORDIUM_CIS8004_INDEX"), keyNamespace: env.CONCORDIUM_KEY_NAMESPACE!, x402: env.X402_NETWORK! };
+}

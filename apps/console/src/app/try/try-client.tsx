@@ -17,6 +17,20 @@ export function TryClient() {
     setSteps([]);
     setRan(scenario);
     setStatus({ kind: "running", scenario });
+    const got: StepResult[] = [];
+    // A partial run: say exactly what completed (its decisions and receipts stay below) and what retrying does.
+    const unfinished = (why?: string) => {
+      const done = got.filter((s) => s.status != null).length;
+      const paid = got.filter((s) => s.payment?.transaction).length;
+      const kept = done ? `${done} request${done === 1 ? "" : "s"} finished before it stopped; ${done === 1 ? "its decision is" : "their decisions are"} below${paid ? `, with ${paid} settled payment${paid === 1 ? "" : "s"} and ${paid === 1 ? "its" : "their"} transaction` : ""}.` : "No request had finished yet.";
+      const retry: Record<Scenario, string> = {
+        compare: "Running it again sends two new requests.",
+        pay: paid ? "Settled payments are final; running it again makes new payments." : "No payment settled, so running it again is safe.",
+        ban: "The scenario lifts its block on its own isolated site; you can run it again.",
+        plan: "Orders already placed stay placed; asking again starts a new shopping run.",
+      };
+      return `This run stopped before the end${why ? ` (${why})` : ""}. ${kept} ${retry[scenario]}`;
+    };
     try {
       const res = await fetch("/api/demo/run", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ scenario, goal: scenario === "plan" ? goal : undefined }) });
       if (res.status === 429) {
@@ -38,13 +52,16 @@ export function TryClient() {
           buf = buf.slice(nl + 1);
           if (!line.trim()) continue;
           const msg = JSON.parse(line) as { type: string; step?: StepResult; ms?: number; decisions?: number; message?: string };
-          if (msg.type === "step" && msg.step) setSteps((s) => [...s, msg.step!]);
+          if (msg.type === "step" && msg.step) {
+            got.push(msg.step);
+            setSteps((s) => [...s, msg.step!]);
+          }
           if (msg.type === "done") setStatus({ kind: "done", text: `Done in ${((msg.ms ?? 0) / 1000).toFixed(1)} s.` });
-          if (msg.type === "error") setStatus({ kind: "error", text: `This run didn't finish: ${msg.message}. Nothing was left half-done; you can run it again.` });
+          if (msg.type === "error") setStatus({ kind: "error", text: unfinished(msg.message) });
         }
       }
     } catch (e) {
-      setStatus({ kind: "error", text: `This run didn't finish: ${(e as Error).message}. Nothing was left half-done; you can run it again.` });
+      setStatus({ kind: "error", text: unfinished((e as Error).message) });
     }
   }
 

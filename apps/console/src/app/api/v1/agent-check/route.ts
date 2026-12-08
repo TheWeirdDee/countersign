@@ -1,9 +1,11 @@
-import { DEFAULT_MCP_URL, fetchDirectory, jwkThumbprint, McpClient, McpRegistryReader, resolve, TESTNET, type Check } from "@countersign/core";
+import { DEFAULT_MCP_URL, fetchDirectory, jwkThumbprint, McpClient, McpRegistryReader, resolve, networkFromEnv, type Check } from "@countersign/core";
 import { REASONS } from "@countersign/core/reasons";
 import { nodeSafeFetch } from "@countersign/verify/node";
 import { callerIpHash } from "@/lib/ip";
 import { q1 } from "@countersign/db";
 
+/** The Concordium network this deployment reads (CONCORDIUM_NETWORK; testnet by default). */
+const NET = networkFromEnv();
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -38,9 +40,9 @@ export async function POST(req: Request) {
   const signed = dir.signedKeyids.has(kid);
   checks.push({ step: "key_directory", ok: signed, source: "directory", ms: Math.round(performance.now() - t0), detail: `${dir.keys.size} key(s); key ${kid}${signed ? " signed the directory" : " did not sign the directory"}` });
   if (!signed) return Response.json({ ok: false, reason: "directory_signature_invalid", title: REASONS.directory_signature_invalid.title, checks });
-  const reader = new McpRegistryReader(TESTNET, new McpClient(process.env.CONCORDIUM_MCP_URL ?? DEFAULT_MCP_URL));
+  const reader = new McpRegistryReader(NET, new McpClient(process.env.CONCORDIUM_MCP_URL ?? DEFAULT_MCP_URL));
   try {
-    const r = await resolve(jwk, url.toString(), reader, { network: TESTNET, fetcher: nodeSafeFetch }, Math.floor(Date.now() / 1000));
+    const r = await resolve(jwk, url.toString(), reader, { network: NET, fetcher: nodeSafeFetch }, Math.floor(Date.now() / 1000));
     checks.push(...r.checks);
     const reason = r.ok ? "ok" : r.reason;
     return Response.json({ ok: r.ok, reason, title: (REASONS as Record<string, { title: string; detail: string }>)[reason]?.title, detail: (REASONS as Record<string, { detail: string }>)[reason]?.detail, keyid: await jwkThumbprint(jwk), checks });

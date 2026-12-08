@@ -1,7 +1,7 @@
 import { readdir, readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
-import { db, q } from "./index";
+import { db, q, q1 } from "./index";
 
 const dir = join(dirname(fileURLToPath(import.meta.url)), "..", "migrations");
 await q("create table if not exists schema_migrations (version text primary key, applied_at timestamptz not null default now())");
@@ -13,6 +13,12 @@ const host = (() => {
   }
 })();
 console.log(`Migrating the database at ${host}`);
+// Decision records hold non-Latin text (arrows, names); a WIN1252/LATIN1 database refuses them at the first decision.
+const enc = (await q1<{ server_encoding: string }>("show server_encoding"))?.server_encoding;
+if (enc && enc.toUpperCase() !== "UTF8") {
+  console.error(`The database's encoding is ${enc}; Countersign needs UTF8. Create it with: createdb -E UTF8 -T template0 <name>`);
+  process.exit(1);
+}
 let applied = 0;
 const done = new Set((await q<{ version: string }>("select version from schema_migrations")).map((r) => r.version));
 for (const f of (await readdir(dir)).filter((x) => x.endsWith(".sql")).sort()) {

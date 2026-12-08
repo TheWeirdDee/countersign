@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Card, PageTitle } from "@/components/ui";
 import { CONSOLE_URL, REPO_URL } from "@/lib/site-url";
 import { LINKS } from "@/lib/links";
+import { PilotBlock, PricingBlock } from "@/components/business";
 
 export const metadata: Metadata = { title: "Docs", description: "Protect an API with Countersign, set up an agent, or run the demo locally. Hono, Express, Next.js, Cloudflare Worker and remote mode." };
 
@@ -26,6 +27,8 @@ const TOC = [
   ["rules", "Rules"],
   ["agents", "For agent builders"],
   ["responses", "What agents receive"],
+  ["pricing", "Pricing and fees"],
+  ["pilot", "Pilot"],
   ["resources", "Resources: all links"],
 ];
 
@@ -62,7 +65,7 @@ export default function DocsPage() {
           <section id="protect" aria-labelledby="protect-h" className="scroll-mt-20">
             <h2 id="protect-h" className="text-xl font-semibold">Protect an API</h2>
             <p className="mt-2 text-ink-2">
-              <strong className="font-medium text-ink">You need:</strong> Node 22, pnpm 11, and a Postgres 16 database (Neon&rsquo;s free plan works). For the last step, a registered
+              <strong className="font-medium text-ink">You need:</strong> Node 22, pnpm 11, and a PostgreSQL 14+ database with UTF8 encoding: a plain local PostgreSQL 16 or Neon&rsquo;s free plan both work (CI runs this guide against <code>postgres:16</code> on every push). For the last step, a registered
               agent of your own (<a className="text-accent underline" href="#agent-start">set one up</a>); the first two checks work without one.
             </p>
             <p className="mt-2 text-ink-2">
@@ -252,6 +255,24 @@ const res = await f("https://shop.example/api/stock?sku=NW-1001");
             <Card className="mt-3 p-3 text-sm">
               Full list of reasons: <a className="text-accent underline" href={`${REPO_URL}/blob/main/docs/reference/reason-codes.md`}>docs/reference/reason-codes.md</a>
             </Card>
+          </section>
+
+          <section id="pricing" aria-labelledby="pricing-h" className="scroll-mt-20">
+            <h2 id="pricing-h" className="text-xl font-semibold">Pricing and fees</h2>
+            <p className="mt-2 text-ink-2">
+              A charge rule sets the price; the agent pays it to your account; the facilitator&rsquo;s sponsor pays the network fee within its caps (<code>GET /budget</code> on the facilitator shows the last 24 hours). Interrupted settlements are
+              reconciled against the chain by the transaction hash recorded at submission.
+            </p>
+            <div className="mt-4">
+              <PricingBlock />
+            </div>
+          </section>
+
+          <section id="pilot" aria-labelledby="pilot-h" className="scroll-mt-20">
+            <h2 id="pilot-h" className="text-xl font-semibold">Pilot</h2>
+            <div className="mt-4">
+              <PilotBlock />
+            </div>
           </section>
 
           <section id="resources" aria-labelledby="resources-h" className="scroll-mt-20 border-t border-line pt-8">

@@ -1,10 +1,12 @@
-import { sha256Hex, TESTNET } from "@countersign/core";
+import { networkFromEnv, sha256Hex } from "@countersign/core";
 import { currentOwner, fetchUntrusted, registry } from "@/lib/owner";
 
+/** The Concordium network this deployment reads (CONCORDIUM_NETWORK; testnet by default). */
+const NET = networkFromEnv();
 export const dynamic = "force-dynamic";
 
 const HEX64 = /^[0-9a-f]{64}$/;
-const n = { network: TESTNET.network };
+const n = { network: NET.network };
 
 async function ed25519Verify(pkHex: string, sigHex: string, msgHex: string) {
   const h = (x: string) => Uint8Array.from(Buffer.from(x, "hex"));
@@ -84,8 +86,8 @@ export async function POST(req: Request) {
   }
   const pk = String(j.publicKeyHex ?? "").toLowerCase();
   if (j.step !== "set_uri" && !HEX64.test(pk)) return bad("publicKeyHex must be the agent's 32-byte Ed25519 public key in hex.");
-  const extKey = { namespace: TESTNET.keyNamespace, key_type: "ed25519", public_key_hex: pk };
-  const ref = { contract_address: TESTNET.cis8, kind: "Cis8", key: extKey };
+  const extKey = { namespace: NET.keyNamespace, key_type: "ed25519", public_key_hex: pk };
+  const ref = { contract_address: NET.cis8, kind: "Cis8", key: extKey };
   try {
     switch (j.step) {
       case "status": {
@@ -115,8 +117,8 @@ export async function POST(req: Request) {
       case "canonical": {
         const c = await tool("build_cis8_canonical_bytes", {
           concordium_account: owner,
-          external_namespace: TESTNET.keyNamespace,
-          external_key_namespace: TESTNET.keyNamespace,
+          external_namespace: NET.keyNamespace,
+          external_key_namespace: NET.keyNamespace,
           external_key_type: "ed25519",
           external_public_key_hex: pk,
           proof_scheme: "solana-ed25519",
@@ -127,7 +129,7 @@ export async function POST(req: Request) {
         const sig = String(j.signatureHex ?? "").toLowerCase();
         if (!/^[0-9a-f]{128}$/.test(sig)) return bad("signatureHex must be a 64-byte Ed25519 signature in hex.");
         // Check the key's signature here, so the wallet is never asked to pay for a transaction the contract rejects.
-        const canon = await tool("build_cis8_canonical_bytes", { concordium_account: owner, external_namespace: TESTNET.keyNamespace, external_key_namespace: TESTNET.keyNamespace, external_key_type: "ed25519", external_public_key_hex: pk, proof_scheme: "solana-ed25519" });
+        const canon = await tool("build_cis8_canonical_bytes", { concordium_account: owner, external_namespace: NET.keyNamespace, external_key_namespace: NET.keyNamespace, external_key_type: "ed25519", external_public_key_hex: pk, proof_scheme: "solana-ed25519" });
         const ok = await ed25519Verify(pk, sig, String(canon.bytes_hex));
         if (!ok) return bad("That signature wasn't made by this key over the binding statement.");
         const built = await tool("build_cis8_register", { sender: owner, external_key: extKey, proof: { scheme: "solana-ed25519", signature_hex: sig }, metadata: [{ key: "purpose", value: "web-bot-auth" }] });

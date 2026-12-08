@@ -1,10 +1,13 @@
 import "server-only";
-import { jwkThumbprint, McpClient, McpRegistryReader, DEFAULT_MCP_URL, publicKeyHex, signRequest, TESTNET, uuidv7, type Ed25519PublicJwk } from "@countersign/core";
+import { jwkThumbprint, McpClient, McpRegistryReader, DEFAULT_MCP_URL, publicKeyHex, signRequest, networkFromEnv, uuidv7, type Ed25519PublicJwk } from "@countersign/core";
 import { q, q1 } from "@countersign/db";
-import { STORE_URL, DEMO_SITE } from "@/lib/site-url";
+import { STORE_URL, DEMO_SITE, ADA_QUOTES_SITE, BAN_SITE } from "@/lib/site-url";
 import { agentFetch, agentKey, AGENT_HOST, DISPLAY, SIGNATURE_AGENT, type DemoAgent } from "./agents";
 
 import { DEFAULT_GOAL, SCENARIOS, type Scenario, type StepResult } from "./types";
+
+/** The Concordium network this deployment reads (CONCORDIUM_NETWORK; testnet by default). */
+const NET = networkFromEnv();
 export { SCENARIOS, type Scenario, type StepResult };
 
 /** Parse `Countersign-Result: outcome="…", action="…", …`. */
@@ -15,7 +18,7 @@ export function parseResult(h: string | null): Record<string, string> {
   return out;
 }
 
-const reader = () => new McpRegistryReader(TESTNET, new McpClient(process.env.CONCORDIUM_MCP_URL ?? DEFAULT_MCP_URL));
+const reader = () => new McpRegistryReader(NET, new McpClient(process.env.CONCORDIUM_MCP_URL ?? DEFAULT_MCP_URL));
 
 /** Ada's public facts, read from public sources only: her key directory and the registry. */
 async function adaPublic() {
@@ -23,7 +26,7 @@ async function adaPublic() {
   const jwk = dir.keys[0];
   if (!jwk) throw new Error("Ada's key directory has no keys");
   const keyid = await jwkThumbprint(jwk);
-  const agent = await reader().agentByExternalReference({ namespace: TESTNET.keyNamespace, key_type: "ed25519", public_key_hex: publicKeyHex(jwk) });
+  const agent = await reader().agentByExternalReference({ namespace: NET.keyNamespace, key_type: "ed25519", public_key_hex: publicKeyHex(jwk) });
   return { keyid, badge: agent?.tokenAddress ?? null };
 }
 
@@ -40,20 +43,22 @@ async function timed<T>(fn: () => Promise<T>): Promise<[T, number]> {
   return [v, Math.round(performance.now() - t)];
 }
 
-function fromResponse(base: Omit<StepResult, "status" | "ms">, res: Response, ms: number): StepResult {
+function fromResponse(base: Omit<StepResult, "status" | "ms">, res: Response, ms: number, site = DEMO_SITE): StepResult {
   const r = parseResult(res.headers.get("countersign-result"));
-  return { ...base, status: res.status, ms, decisionId: r.decision, outcome: r.outcome, reason: r.reason, action: r.action, owner: r.owner };
+  return { ...base, site, status: res.status, ms, decisionId: r.decision, outcome: r.outcome, reason: r.reason, action: r.action, owner: r.owner };
 }
 
 async function signedGet(name: DemoAgent, path: string, label: string, pay = false, headers: Record<string, string> = {}, base = STORE_URL): Promise<StepResult> {
+  // Requests to the store are decided by the demo site; requests to Ada's quote service by her own site.
+  const site = base !== STORE_URL ? ADA_QUOTES_SITE : path.startsWith("/ban-demo/") ? BAN_SITE : DEMO_SITE;
   const url = `${base}${path}`;
   let payment: StepResult["payment"];
   try {
     const f = await agentFetch(name, { pay, onPayment: (p) => void (payment = { transaction: p.transaction, amount: p.amount, asset: p.asset, payer: p.payer, payTo: p.payTo }) });
     const [res, ms] = await timed(() => f(url, { headers }));
-    return { ...fromResponse({ agent: DISPLAY[name], label, request: `GET ${path}` }, res, ms), payment };
+    return { ...fromResponse({ agent: DISPLAY[name], label, request: `GET ${path}` }, res, ms, site), payment };
   } catch (e) {
-    return { agent: DISPLAY[name], label, request: `GET ${path}`, status: null, ms: 0, error: (e as Error).message };
+    return { agent: DISPLAY[name], label, request: `GET ${path}`, site, status: null, ms: 0, error: (e as Error).message };
   }
 }
 
@@ -67,15 +72,15 @@ async function impostorGet(path: string, ada: { keyid: string; badge: string | n
   return fromResponse({ agent: DISPLAY.evil, label: "Copies Ada's badge, directory and key id; signs with a different key", request: `GET ${path}` }, res, ms);
 }
 
-async function siteId() {
-  const s = await q1<{ id: string }>("select id from sites where slug = $1", [DEMO_SITE]);
-  if (!s) throw new Error("The demo site isn't set up yet");
+async function siteId(slug = DEMO_SITE) {
+  const s = await q1<{ id: string }>("select id from sites where slug = $1", [slug]);
+  if (!s) throw new Error(`The demo site "${slug}" isn't set up yet`);
   return s.id;
 }
 
 async function ownerOf(name: DemoAgent): Promise<string> {
   const dir = (await (await fetch(SIGNATURE_AGENT(name), { cache: "no-store" })).json()) as { keys: Ed25519PublicJwk[] };
-  const b = await reader().ownerOfKey({ namespace: TESTNET.keyNamespace, key_type: "ed25519", public_key_hex: publicKeyHex(dir.keys[0]!) });
+  const b = await reader().ownerOfKey({ namespace: NET.keyNamespace, key_type: "ed25519", public_key_hex: publicKeyHex(dir.keys[0]!) });
   if (!b) throw new Error(`${DISPLAY[name]}'s key isn't bound to an owner yet`);
   return b.account;
 }
@@ -111,24 +116,26 @@ export async function runScenario(scenario: Scenario, ipHash: string | null, onS
       const { runAdaPlanner } = await import("./ada-llm");
       await runAdaPlanner((goal || DEFAULT_GOAL).slice(0, 300), push);
     } else if (scenario === "ban") {
-      // The demo site is shared by every visitor, so this scenario undoes its own block and rate-limit usage when it
-      // ends (the decisions stay in the record). Other visitors' runs during these few seconds may see the block.
+      // This scenario runs on its own site (northwind-ban, served by the store under /ban-demo/), so the block and
+      // the rate-limit usage never touch the main store that other visitors and the comparison use. It still lifts
+      // its block and clears its buckets when it ends; the decisions stay in that site's record.
+      const path = "/ban-demo/api/catalog";
       try {
         const owner = await ownerOf("bram");
-        const ownerA = `owner ${owner.slice(0, 4)}…${owner.slice(-4)}`;
+        const ownerA = `owner account ${owner.slice(0, 4)}…${owner.slice(-4)}`;
         const as = (name: string) => (s: StepResult) => ({ ...s, agent: name });
         const bram = as(`Bram (${ownerA})`);
-        for (let n = 1; n <= 6; n++) push(bram(await signedGet("bram", "/api/catalog", `Bram scrapes: request ${n} of 6`)));
-        const sid = await siteId();
+        for (let n = 1; n <= 6; n++) push(bram(await signedGet("bram", path, `Bram scrapes: request ${n} of 6`)));
+        const sid = await siteId(BAN_SITE);
         await q(
           "insert into bans (id, site_id, owner_account, reason, created_by) values ($1,$2,$3,$4,'demo') on conflict (site_id, owner_account) where lifted_at is null do nothing",
           [uuidv7(), sid, owner, "Scraping too fast (Try it demo)"],
         );
-        push(bram(await signedGet("bram", "/api/catalog", `After ${ownerA} is blocked`)));
-        push(as(`Ada (${ownerA}, same as Bram)`)(await signedGet("ada", "/api/catalog", "Different agent, same blocked owner")));
-        push(as("Cleo (a different owner)")(await signedGet("cleo", "/api/catalog", "Different owner, not blocked")));
+        push(bram(await signedGet("bram", path, `After ${ownerA} is blocked`)));
+        push(as(`Ada (${ownerA}, same as Bram)`)(await signedGet("ada", path, "Different agent, same blocked owner account")));
+        push(as("Cleo (a different owner account)")(await signedGet("cleo", path, "Different owner account, not blocked")));
       } finally {
-        await resetDemo();
+        await resetDemo(BAN_SITE);
       }
     }
     await q("update demo_runs set status = 'done', detail = $2, finished_at = now() where id = $1", [runId, JSON.stringify({ steps })]);
@@ -140,8 +147,8 @@ export async function runScenario(scenario: Scenario, ipHash: string | null, onS
 }
 
 /** Reset: lift demo bans and clear rate buckets on the demo site. Decisions stay; the record is append-only. */
-export async function resetDemo() {
-  const sid = await siteId();
+export async function resetDemo(slug = DEMO_SITE) {
+  const sid = await siteId(slug);
   await q("update bans set lifted_at = now(), lifted_by = 'demo-reset' where site_id = $1 and created_by = 'demo' and lifted_at is null", [sid]);
   await q("delete from rate_buckets where site_id = $1", [sid]);
 }

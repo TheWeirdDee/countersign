@@ -7,7 +7,8 @@ import {
   problemFor,
   sha256Hex,
   shortAddr,
-  TESTNET,
+  networkFromEnv,
+  X402_TESTNET,
   toAtomicUnits,
   uuidv7,
   verifyRequest,
@@ -27,7 +28,7 @@ import { decodePaymentSignatureHeader, encodePaymentRequiredHeader, encodePaymen
 import { FacilitatorClient } from "./facilitator";
 import type { CountersignStore, NewDecision, SiteConfig } from "./store";
 
-export const X402_TESTNET = "ccd:4221332d34e1694168c2a0c0b3fd0f27";
+export { X402_TESTNET };
 
 export interface CountersignOptions {
   site: string;
@@ -67,10 +68,12 @@ async function hmacHex(secret: string, data: string): Promise<string> {
 }
 
 export function createCountersign(opts: CountersignOptions) {
-  const network = opts.network ?? TESTNET;
+  // Network: from the options, else CONCORDIUM_NETWORK (testnet by default; other networks need every value set).
+  const env = opts.network && opts.x402Network ? undefined : networkFromEnv();
+  const network = opts.network ?? env!;
   const readers = opts.readers ?? [new McpRegistryReader(network)];
   const caches = opts.caches ?? (sharedCaches as NonNullable<CountersignOptions["caches"]>);
-  const x402Network = opts.x402Network ?? X402_TESTNET;
+  const x402Network = opts.x402Network ?? env!.x402;
   const decimals = (asset: string) => opts.decimals?.[asset] ?? 6;
   let siteCache: { site: SiteConfig; at: number } | undefined;
   const facilitators = new Map<string, FacilitatorClient>();

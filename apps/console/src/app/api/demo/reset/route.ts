@@ -1,5 +1,6 @@
 import { callerIpHash } from "@/lib/ip";
 import { resetDemo } from "@/lib/demo/runner";
+import { BAN_SITE } from "@/lib/site-url";
 import { q, q1 } from "@countersign/db";
 import { uuidv7 } from "@countersign/core";
 
@@ -18,6 +19,7 @@ export async function POST() {
     return Response.json({ error: "rate_limited", retryAfter: wait }, { status: 429, headers: { "retry-after": String(wait) } });
   }
   await resetDemo();
+  await resetDemo(BAN_SITE).catch(() => {});
   await q("insert into demo_runs (id, scenario, ip_hash, status, finished_at) values ($1, 'reset', $2, 'done', now())", [uuidv7(), ip]);
   return Response.json({ ok: true });
 }

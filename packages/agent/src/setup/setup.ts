@@ -2,7 +2,7 @@
  * Headless agent setup (PRD §9.2 step 4): the same on-chain steps as the Console wizard, run by script.
  * Every step reads chain state first and is skipped when already done, so a re-run never submits twice.
  */
-import { McpClient, publicKeyHex, sha256Hex, TESTNET, type Ed25519PrivateJwk, type NetworkConfig } from "@countersign/core";
+import { McpClient, publicKeyHex, sha256Hex, networkFromEnv, type Ed25519PrivateJwk, type NetworkConfig } from "@countersign/core";
 import { grpcClient, rawAccountSign, submitContractUpdate, type LoadedWallet, type TxOutcome } from "../concordium";
 
 export interface SetupInput {
@@ -49,7 +49,7 @@ function ensure(step: string, o: TxOutcome): string {
 }
 
 export async function setupAgent(input: SetupInput, mcp = new McpClient()): Promise<SetupResult> {
-  const net = input.network ?? TESTNET;
+  const net = input.network ?? networkFromEnv();
   const log = input.log ?? (() => {});
   const client = grpcClient();
   const txs: Record<string, string> = {};
