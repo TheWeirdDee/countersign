@@ -54,7 +54,7 @@ export function TryClient() {
           const line = buf.slice(0, nl);
           buf = buf.slice(nl + 1);
           if (!line.trim()) continue;
-          const msg = JSON.parse(line) as { type: string; step?: StepResult; ms?: number; decisions?: number; message?: string; outcome?: RunOutcome; note?: string };
+          const msg = JSON.parse(line) as { type: string; step?: StepResult; ms?: number; decisions?: number; message?: string; busy?: boolean; outcome?: RunOutcome; note?: string };
           if (msg.type === "step" && msg.step) {
             got.push(msg.step);
             setSteps((s) => [...s, msg.step!]);
@@ -68,7 +68,7 @@ export function TryClient() {
           }
           if (msg.type === "error") {
             terminal = true;
-            setStatus({ kind: "error", text: unfinished(msg.message) });
+            setStatus({ kind: "error", text: msg.busy ? (msg.message ?? "Busy; try again shortly.") : unfinished(msg.message) });
           }
         }
       }

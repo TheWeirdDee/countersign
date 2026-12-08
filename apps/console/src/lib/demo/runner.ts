@@ -97,9 +97,25 @@ export async function compareOne(who: "ada" | "evil"): Promise<StepResult> {
   return { ...step, baseline };
 }
 
+/** Another visitor's run of the same isolated scenario is in progress; nothing was sent. */
+export class DemoBusyError extends Error {
+  constructor() {
+    super("Another visitor is running this scenario right now. It takes about 20 seconds; try again then. Nothing was sent.");
+  }
+}
+
 export async function runScenario(scenario: Scenario, ipHash: string | null, onStep: (s: StepResult) => void = () => {}, goal?: string): Promise<{ runId: string; steps: StepResult[] }> {
   const runId = uuidv7();
-  await q("insert into demo_runs (id, scenario, ip_hash, status) values ($1,$2,$3,'running')", [runId, scenario, ipHash]);
+  if (scenario === "ban") {
+    // One ban run at a time (unique index on running ban runs): close a run a crash left open, then claim the slot.
+    await q("update demo_runs set status = 'failed', finished_at = now() where scenario = 'ban' and status = 'running' and started_at < now() - interval '3 minutes'");
+  }
+  try {
+    await q("insert into demo_runs (id, scenario, ip_hash, status) values ($1,$2,$3,'running')", [runId, scenario, ipHash]);
+  } catch (e) {
+    if ((e as { code?: string }).code === "23505") throw new DemoBusyError();
+    throw e;
+  }
   const steps: StepResult[] = [];
   const push = (s: StepResult) => {
     steps.push(s);

@@ -9,6 +9,7 @@ import { allEvidence } from "@/lib/evidence";
 import { VIDEO_URL } from "@/lib/links";
 import { PilotBlock, PricingBlock } from "@/components/business";
 import { Motion } from "@/components/motion";
+import { reasonTitle } from "@/components/step";
 import results from "@/generated/results.json";
 
 export const dynamic = "force-dynamic";
@@ -134,11 +135,12 @@ async function LiveFeed() {
               {new Date(d.receivedAt).toISOString().slice(11, 19)}
             </time>
             <a className="font-medium hover:underline" href={`/app/sites/${DEMO_SITE}/decisions/${d.id}`}>
-              {d.agent?.name ?? (d.outcome === "unverified" ? "Unsigned caller" : "Unknown agent")}
+              {d.agent?.name ?? (d.outcome === "unverified" ? "Unsigned caller" : d.reason === "bad_signature" ? "Impostor" : "Unverified caller")}
             </a>
             <span className="font-mono text-xs text-muted">
               {d.request.method} {d.request.path}
             </span>
+            {d.reason !== "ok" && <span className="text-xs text-muted">{reasonTitle(d.reason)}</span>}
             <span className="ml-auto flex gap-1">
               <OutcomeChip outcome={d.outcome} reason={d.reason} />
               <ActionChip action={d.action} reason={d.reason} status={d.httpStatus} />
@@ -482,7 +484,7 @@ export default function Home() {
           </div>
         </div>
         <p className="mt-3 max-w-2xl text-sm text-muted">
-          The latest checks on the demo store, from anyone&rsquo;s runs: a mix of allowed and refused requests, not a controlled comparison. Each row opens its full trace. The curated proof, with receipts, is on the{" "}
+          The latest checks on the demo store, from anyone&rsquo;s runs: a mix of allowed and refused requests, not a controlled comparison. The refusals are the demo working: its impostors and unsigned callers are stopped on purpose. Each row opens its full trace. The curated proof, with receipts, is on the{" "}
           <a className="text-ink-2 underline hover:text-ink" href="/evidence">
             evidence page
           </a>

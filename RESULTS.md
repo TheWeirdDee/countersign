@@ -89,9 +89,9 @@ Code changes measured the same day, not on the live site (local PostgreSQL 16.16
 
 ### Outside quickstart trial, 8 December 2026
 
-Timothy ([winsznx](https://github.com/winsznx)), who isn't part of the project, had an AI assistant (Claude) run [`examples/protect-hono`](examples/protect-hono/) on their Mac at commit `d4864c5`, following the guide as written. It tests whether the guide works without help from us, not how a person experiences reading it. They sent back the output, timing and problems, and agreed to be named and quoted.
+Timothy ([winsznx](https://github.com/winsznx)), who isn't part of the project, had an AI assistant (Claude) run [`examples/protect-hono`](examples/protect-hono/) on his Mac at commit `d4864c5`, following the guide as written. It tests whether the guide works without help from us, not how a person experiences reading it. He sent back the output, timing and problems, and agreed to be named and quoted.
 
-Setup: macOS 27.0 (Apple Silicon), Node 24.19.0, pnpm 11.5.0, Docker `postgres:16`. About 1.5 minutes from `git clone` to the output, 1 minute of it `pnpm install`. Install, migrate (5 migrations), site create, `pnpm start` and `pnpm check` matched the guide; the first check took 4 seconds. The optional step 3, with their own registered agent, wasn't tried.
+Setup: macOS 27.0 (Apple Silicon), Node 24.19.0, pnpm 11.5.0, Docker `postgres:16`. About 1.5 minutes from `git clone` to the output, 1 minute of it `pnpm install`. Install, migrate (5 migrations), site create, `pnpm start` and `pnpm check` matched the guide; the first check took 4 seconds. The optional step 3, with his own registered agent, wasn't tried.
 
 ```
 1. Unsigned request                          → 403  unsigned: Signed request required
@@ -121,6 +121,7 @@ An outside re-audit saw Compare give Ada HTTP 503 `registry_unavailable` once ([
 | A transaction the chain has no record of is failed only after its expiry; until then it stays unknown | same facilitator tests |
 | The fee reservation is the transaction's energy limit × the chain's energy price + 25%, with an energy cap of 1,500 per settlement (a transfer uses 635) | same; price read from testnet chain parameters: 10,453 µCCD per energy at 10:30 UTC |
 | The owner wallet pages take the network from the server's configuration (genesis check, explorer links, messages) instead of assuming testnet | [`packages/core/test/public-network.test.ts`](packages/core/test/public-network.test.ts); not yet dry-run against a mainnet wallet |
-| Unit tests | 104 of 104 passed with `COUNTERSIGN_DB_TEST=1` and a database |
+| The ban scenario runs one at a time: a visitor who starts it while another run is in progress is told so and nothing is sent, so two visitors never see each other's block (added later the same day) | [`apps/console/test/ban-lock.test.ts`](apps/console/test/ban-lock.test.ts): 6 simultaneous starts, 1 runs |
+| Unit tests | 104 of 104 passed with `COUNTERSIGN_DB_TEST=1` and a database (108 with the ban test and the database-error messages) |
 
 Live after deploying commit `3476f13` (10:01 UTC): the live end-to-end suite passed (70 passed, 4 opt-in skipped), and a Pay per request run settled both payments through the new facilitator code. Each had its hash and expiry on record before broadcast, reserved 8.327232 test CCD (energy limit × testnet energy price + 25%), and paid an actual sponsor fee of 6.661716 test CCD, read from the chain. Testnet's exchange rate had moved since the morning's 7.13. No store errors were logged after the deploy. The direct chain fallback runs only when the index misses a binding, so it hasn't been seen running in production yet; the bundle was checked locally and with Vercel's tracer, as above.

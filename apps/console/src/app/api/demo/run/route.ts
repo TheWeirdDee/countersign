@@ -1,5 +1,5 @@
 import { callerIpHash } from "@/lib/ip";
-import { demoAllowed, runScenario, SCENARIOS, type Scenario } from "@/lib/demo/runner";
+import { DemoBusyError, demoAllowed, runScenario, SCENARIOS, type Scenario } from "@/lib/demo/runner";
 import { assessRun } from "@/lib/demo/types";
 
 export const runtime = "nodejs";
@@ -27,7 +27,7 @@ export async function POST(req: Request) {
         // The terminal event always says how the run ended against what the scenario is meant to show.
         send({ type: "done", runId: r.runId, ms: Date.now() - started, decisions: r.steps.filter((s) => s.decisionId).length, ...assessRun(scenario, r.steps) });
       } catch (e) {
-        send({ type: "error", message: (e as Error).message });
+        send({ type: "error", message: (e as Error).message, busy: e instanceof DemoBusyError });
       }
       ctl.close();
     },
