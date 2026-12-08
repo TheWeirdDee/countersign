@@ -87,6 +87,25 @@ Code changes measured the same day, not on the live site (local PostgreSQL 16.16
 | 20 parallel demo-agent payments of 0.01 against a 0.05 daily cap | exactly 5 reserved |
 | Unit tests (at `7bd1649`) | 82 of 82 passed with `COUNTERSIGN_DB_TEST=1` and a database; 76 passed and 6 skipped without one |
 
+### Outside quickstart trial, 8 December 2026
+
+Timothy ([winsznx](https://github.com/winsznx)), who isn't part of the project, had an AI assistant (Claude) run [`examples/protect-hono`](examples/protect-hono/) on their Mac at commit `d4864c5`, following the guide as written. It tests whether the guide works without help from us, not how a person experiences reading it. They sent back the output, timing and problems, and agreed to be named and quoted.
+
+Setup: macOS 27.0 (Apple Silicon), Node 24.19.0, pnpm 11.5.0, Docker `postgres:16`. About 1.5 minutes from `git clone` to the output, 1 minute of it `pnpm install`. Install, migrate (5 migrations), site create, `pnpm start` and `pnpm check` matched the guide; the first check took 4 seconds. The optional step 3, with their own registered agent, wasn't tried.
+
+```
+1. Unsigned request                          → 403  unsigned: Signed request required
+2. Copied identity (Ada's key, wrong signer) → 403  bad_signature: Signature doesn't verify
+3. Your registered agent: skipped. Set AGENT_JWK_FILE and SIGNATURE_AGENT (see docs/quickstart-agent.md).
+```
+
+| Problem reported | Fixed |
+|---|---|
+| "I already had PostgreSQL running on port 5432. Your docker run command still 'succeeded', then pnpm migrate failed with: error: role "postgres" does not exist (buried above a long stack trace)." | The guide's container now listens on 5433 (named `countersign-db`). `pnpm migrate` and `pnpm site` print one sentence instead of a stack trace, naming the server they reached and the likely cause; reproduced locally against a second PostgreSQL with no `postgres` role. Both errors are in the troubleshooting table |
+| The guide said `DATABASE_URL` is on line 5 of `.env.local`; it's on line 7 | The guide names the line by its content instead of a number |
+| It didn't say Docker Desktop has to be running | Said where the Docker command is, and in the error for "nothing listening" |
+| It didn't say how to stop or remove the container | `docker rm -f countersign-db` at the end of the guide and the docs page |
+
 ### Later on 8 December: a fallback crash, outages in the demo, payment recovery
 
 An outside re-audit saw Compare give Ada HTTP 503 `registry_unavailable` once ([decision](https://countersign-live.vercel.app/app/sites/northwind/decisions/01a254e6-da82-7025-ab69-fe73d7208427), 09:05 UTC, no checks recorded), and the live end-to-end run on `7bd1649` failed at the same step. The store's logs gave the cause: `ReferenceError: __dirname is not defined` inside the Concordium SDK. Since `fde4e2f`, an index answer of "key not bound" is confirmed with a direct chain read, and in the bundled store that chain reader couldn't load the SDK. The request was refused (fail closed), but reported as an outage. Fixed the same day:

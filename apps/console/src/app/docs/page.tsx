@@ -65,7 +65,7 @@ export default function DocsPage() {
           <section id="protect" aria-labelledby="protect-h" className="scroll-mt-20">
             <h2 id="protect-h" className="text-xl font-semibold">Protect an API</h2>
             <p className="mt-2 text-ink-2">
-              <strong className="font-medium text-ink">You need:</strong> Node 22, pnpm 11, and a PostgreSQL 14+ database with UTF8 encoding: a plain local PostgreSQL 16 or Neon&rsquo;s free plan both work (CI runs this guide against <code>postgres:16</code> on every push). For the last step, a registered
+              <strong className="font-medium text-ink">You need:</strong> Node 22, pnpm 11, and a PostgreSQL 14+ database with UTF8 encoding: a plain local PostgreSQL 16 or Neon&rsquo;s free plan both work (CI runs this guide against <code>postgres:16</code> on every push). With Docker, start Docker Desktop and use the first line below; it listens on port 5433 so a PostgreSQL already on your machine can&rsquo;t answer in its place. For the last step, a registered
               agent of your own (<a className="text-accent underline" href="#agent-start">set one up</a>); the first two checks work without one.
             </p>
             <p className="mt-2 text-ink-2">
@@ -73,8 +73,9 @@ export default function DocsPage() {
               the site and its API keys with <code>pnpm site</code>. The console at this address is a read-only demo of the Northwind store.
             </p>
             <Code title="1. Clone, configure, create your site">{`
+docker run -d --name countersign-db -p 5433:5432 -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=countersign postgres:16
 git clone ${REPO_URL} && cd countersign
-cp .env.example .env.local        # replace the DATABASE_URL placeholder; leave the rest
+cp .env.example .env.local        # set DATABASE_URL=postgres://postgres:postgres@localhost:5433/countersign; leave the rest
 pnpm install --frozen-lockfile
 pnpm migrate                      # ends with "Done: ..."
 pnpm site create my-api --name "My API" --host localhost
@@ -110,7 +111,8 @@ pnpm check
               each line means:{" "}
               <a className="text-accent underline" href={`${REPO_URL}/tree/main/examples/protect-hono#when-something-fails`}>examples/protect-hono</a>. Next: add{" "}
               <a className="text-accent underline" href="#rules">rules</a>, or use <a className="text-accent underline" href="#remote">remote mode</a> with a key from{" "}
-              <code>pnpm site key my-api</code> (revoke with <code>pnpm site revoke &lt;prefix&gt;</code>).
+              <code>pnpm site key my-api</code> (revoke with <code>pnpm site revoke &lt;prefix&gt;</code>). When you&rsquo;re done, <code>docker rm -f countersign-db</code> removes the
+              database container and its data.
             </p>
           </section>
 

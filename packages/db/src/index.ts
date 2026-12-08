@@ -61,3 +61,4 @@ export async function tx<T>(fn: (c: PoolClient) => Promise<T>): Promise<T> {
     c.release();
   }
 }
+export { explainDbError } from "./explain";

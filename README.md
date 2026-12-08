@@ -250,6 +250,7 @@ Each claim with where it was observed, its result and a link that proves it. The
 | A rule that needs the proof refuses until it exists | live, testnet | Ada → `/restricted`: 403 `attribute_required` | [decision](https://countersign-live.vercel.app/app/sites/northwind/decisions/01a254c7-0ede-711b-b9b2-e7bef42356df) | 8 Dec 2026 |
 | Impostors refused / valid agents refused / check time | live, testnet, commit `06ea989` | 30/30 · 0/30 · 11 ms median | [RESULTS.md](RESULTS.md) | 5 Dec 2026 |
 | Quickstart on plain PostgreSQL 16 | CI (`postgres:16`) and locally | migrate, site create, 403 · 403 · 200 | [ci.yml](.github/workflows/ci.yml) | every push |
+| Quickstart run outside the project | Timothy ([winsznx](https://github.com/winsznx))'s Mac, Docker `postgres:16`, commit `d4864c5`; run by an AI assistant (Claude) following the guide as written, so it tests the guide, not a person's reading of it | 403 `unsigned` · 403 `bad_signature`, step 3 (own agent) not tried; 4 guide problems found and fixed | [RESULTS.md](RESULTS.md#outside-quickstart-trial-8-december-2026) | 8 Dec 2026 |
 | Sponsor caps hold under parallel settlements | CI, PostgreSQL 16 | never over the cap; duplicates settle once | [reserve.test.ts](apps/facilitator/test/reserve.test.ts) | every push |
 
 Not shown yet: one owner account going from refused, to proof, to allowed. The proof above and the refusal above are each real, but they belong to different accounts.

@@ -8,7 +8,7 @@
  *   pnpm site list                       sites and their active keys
  */
 import { createHash, randomBytes } from "node:crypto";
-import { db, q, q1 } from "@countersign/db";
+import { db, explainDbError, q, q1 } from "@countersign/db";
 import { uuidv7 } from "@countersign/core";
 
 const [cmd, ...rest] = process.argv.slice(2);
@@ -69,6 +69,11 @@ try {
   } else {
     fail("Usage: pnpm site create|key|revoke|list  (see apps/console/scripts/site.ts)");
   }
+} catch (e) {
+  const plain = explainDbError(e);
+  if (!plain) throw e;
+  console.error(plain);
+  process.exitCode = 1;
 } finally {
   await db().end();
 }

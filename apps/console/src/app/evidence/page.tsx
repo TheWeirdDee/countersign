@@ -221,6 +221,7 @@ export default async function EvidencePage() {
                   ["Check time, warm (median / p95)", R.warmP50Ms != null ? `${R.warmP50Ms} / ${R.warmP95Ms} ms` : "—", "server-side", `${REPO_URL}/blob/main/RESULTS.md`],
                   ["Same payment sent twice", "402 payment_invalid", "testnet, 8 Dec 2026", `${REPO_URL}/blob/main/RESULTS.md#payments-x402-on-concordium-testnet`],
                   ["Quickstart on plain PostgreSQL 16", "403 · 403 · 200", "CI, every push", `${REPO_URL}/blob/main/.github/workflows/ci.yml`],
+                  ["Quickstart run outside the project (by an AI assistant, following the guide)", "403 · 403, step 3 skipped", "macOS, Docker postgres:16, 8 Dec 2026", `${REPO_URL}/blob/main/RESULTS.md#outside-quickstart-trial-8-december-2026`],
                   ["Parallel settlements vs sponsor caps", "never over the cap", "CI, PostgreSQL 16", `${REPO_URL}/blob/main/apps/facilitator/test/reserve.test.ts`],
                 ].map(([c, r, w, s]) => (
                   <tr key={c} className="border-b border-line-2">
