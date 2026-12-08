@@ -249,8 +249,9 @@ app.get("/reconcile", async (c) => {
 
 /** Sponsor spend in the last 24 hours: settlements, fees paid and reserved, against the configured budget. */
 app.get("/budget", async (c) => {
-  const r = await q1<{ settled: string; open: string; fees_paid: string; fees_reserved: string; amount_settled: string }>(
+  const r = await q1<{ settled: string; open: string; fees_paid: string; fees_reserved: string; amount_settled: string; with_fee: string }>(
     `select count(*) filter (where status = 'settled')::text as settled,
+            count(*) filter (where fee_microccd is not null)::text as with_fee,
             count(*) filter (where status = 'submitting')::text as open,
             coalesce(sum(fee_microccd), 0)::text as fees_paid,
             coalesce(sum(fee_reserved_microccd) filter (where status = 'submitting' or (status = 'settled' and fee_microccd is null)), 0)::text as fees_reserved,
@@ -259,6 +260,7 @@ app.get("/budget", async (c) => {
   );
   const settled = Number(r?.settled ?? 0);
   const feesPaid = Number(r?.fees_paid ?? 0);
+  const withFee = Number(r?.with_fee ?? 0);
   return c.json({
     window: "24h",
     network: NETWORK,
@@ -266,7 +268,9 @@ app.get("/budget", async (c) => {
     open: Number(r?.open ?? 0),
     feesPaidCcd: feesPaid / 1e6,
     feesReservedCcd: Number(r?.fees_reserved ?? 0) / 1e6,
-    feePerSettlementCcd: settled ? Math.round(feesPaid / settled) / 1e6 : null,
+    // Averaged over settlements whose real fee has been read from the chain; older ones are filled in by /reconcile.
+    feePerSettlementCcd: withFee ? Math.round(feesPaid / withFee) / 1e6 : null,
+    settlementsWithRecordedFee: withFee,
     amountSettledAtomic: r?.amount_settled ?? "0",
     budget: { maxFeesPerDayCcd: Number(MAX_FEES_PER_DAY_MICROCCD) / 1e6, maxSettlementsPerDay: MAX_SETTLEMENTS_PER_DAY, maxPerMerchantPerDay: PER_MERCHANT_PER_DAY, maxPerPayerPerHour: PER_PAYER_PER_HOUR, feeEstimateCcd: Number(FEE_ESTIMATE_MICROCCD) / 1e6 },
   });

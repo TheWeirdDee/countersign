@@ -135,6 +135,8 @@ export const DEFAULT_CONFIG: Omit<VerifyConfig, "siteId"> = {
   production: true,
 };
 
+/** Refusal reasons that come from an index lookup and are confirmed on the next reader before they stand. */
+const CONFIRM_ON_NEXT_READER = new Set<string>(["unbound_key", "no_agent"]);
 const NEGATIVE_TTL_S = 30; // ≤ 300 s per draft-01 §C.5; short so a fresh binding is seen quickly
 const STALE_WINDOW_S = 600;
 const CARD_MAX_BYTES = 256 * 1024;
@@ -355,9 +357,13 @@ export async function verifyRequest(req: IncomingRequest, cfg: VerifyConfig, dep
   }
   let resolution: CachedResolution | undefined;
   let lastErr: unknown;
-  for (const reader of deps.readers) {
+  for (const [i, reader] of deps.readers.entries()) {
     try {
-      resolution = await resolve(jwk, signatureAgent, reader, deps, now);
+      const r = await resolve(jwk, signatureAgent, reader, deps, now);
+      resolution = r;
+      // "Not found" from an indexed reader can be a transient gap in the index, not the chain's answer. Before
+      // refusing, ask the next reader (a direct chain read); its answer, either way, is the one recorded.
+      if (!r.ok && CONFIRM_ON_NEXT_READER.has(r.reason) && i < deps.readers.length - 1) continue;
       break;
     } catch (e) {
       if (!(e instanceof RegistryUnavailableError)) throw e;

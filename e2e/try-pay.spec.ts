@@ -12,7 +12,8 @@ test("both payment rows link to the decision that charged them", async ({ page }
   await page.getByRole("button", { name: "Pay for a stock check" }).click();
   await expect(page.getByText(/^Done: \d+ decisions? below/)).toBeVisible({ timeout: 200_000 });
 
-  const rows = page.locator("#stream ~ div ol > li", { hasText: "1 · Asked to pay" });
+  // Decision rows (not the payment steps nested inside them): the ones with a trace link and a payment.
+  const rows = page.locator("#stream ~ div ol > li", { hasText: "1 · Asked to pay", has: page.getByRole("link", { name: /^Full trace for decision/ }) });
   await expect(rows).toHaveCount(2);
   const expected = [
     { path: "/api/stock", site: "/app/sites/northwind/decisions/" },

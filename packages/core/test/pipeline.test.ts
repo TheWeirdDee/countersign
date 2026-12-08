@@ -208,6 +208,38 @@ describe("verification pipeline: one row per reason", () => {
     expect([r.outcome, r.reason]).toEqual(["verified", "ok"]);
     expect(r.checks.find((c) => c.step === "key_bound")?.source).toBe("grpc");
   });
+  it("confirms an index's \"not bound\" on the next reader before refusing", async () => {
+    class LaggingIndex extends FixtureReader {
+      override async ownerOfKey() {
+        return null; // the hosted index briefly misses a binding that is on chain
+      }
+    }
+    class GrpcFixture extends FixtureReader {
+      override readonly source = "grpc" as const;
+    }
+    const r = await verifyRequest(await req(), cfg, { ...deps(), readers: [new LaggingIndex(), new GrpcFixture()] });
+    expect([r.outcome, r.reason]).toEqual(["verified", "ok"]);
+    expect(r.checks.find((c) => c.step === "key_bound")?.source).toBe("grpc");
+  });
+  it("a \"not bound\" that the chain confirms is refused", async () => {
+    state.bound = false;
+    class GrpcFixture extends FixtureReader {
+      override readonly source = "grpc" as const;
+    }
+    const r = await verifyRequest(await req(), cfg, { ...deps(), readers: [new FixtureReader(), new GrpcFixture()] });
+    expect([r.outcome, r.reason]).toEqual(["invalid", "unbound_key"]);
+    expect(r.checks.find((c) => c.step === "key_bound")?.source).toBe("grpc");
+  });
+  it("keeps the index's \"not bound\" when the chain reader is unavailable", async () => {
+    state.bound = false;
+    class DownGrpc extends FixtureReader {
+      override async ownerOfKey(): Promise<never> {
+        throw new RegistryUnavailableError("grpc down");
+      }
+    }
+    const r = await verifyRequest(await req(), cfg, { ...deps(), readers: [new FixtureReader(), new DownGrpc()] });
+    expect([r.outcome, r.reason]).toEqual(["invalid", "unbound_key"]);
+  });
   it("allow_cached serves a recent good resolution when the registry is down, marked stale", async () => {
     const d = deps();
     expect((await verifyRequest(await req(), { ...cfg, cacheTtlSeconds: 10 }, d)).reason).toBe("ok");
