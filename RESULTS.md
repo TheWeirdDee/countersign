@@ -84,4 +84,4 @@ Code changes measured the same day, not on the live site (local PostgreSQL 16.16
 | 10 parallel settlements from one payer against an hourly cap of 3 | exactly 3 reserved |
 | A reservation never submitted, older than 10 minutes | released by reconciliation, marked failed |
 | 20 parallel demo-agent payments of 0.01 against a 0.05 daily cap | exactly 5 reserved |
-| Unit tests | 79 of 79 passed with `COUNTERSIGN_DB_TEST=1` and a database; 73 passed and 6 skipped without one |
+| Unit tests | 82 of 82 passed with `COUNTERSIGN_DB_TEST=1` and a database; 76 passed and 6 skipped without one |
