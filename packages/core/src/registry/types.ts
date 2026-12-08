@@ -57,6 +57,29 @@ export const TESTNET: NetworkConfig = {
 export const X402_TESTNET = "ccd:4221332d34e1694168c2a0c0b3fd0f27";
 
 /**
+ * What the browser needs to know about the configured network: its name for messages, the genesis-hash prefix the
+ * Browser Wallet must be on, and the explorer to link to. Built on the server from networkFromEnv() and passed to the
+ * wallet UI explicitly, so the browser never assumes testnet.
+ */
+export interface PublicNetwork {
+  name: "testnet" | "mainnet" | "devnet";
+  label: string;
+  genesisPrefix: string;
+  explorer: string | null;
+}
+
+export function publicNetwork(env: Record<string, string | undefined> = typeof process === "undefined" ? {} : process.env): PublicNetwork {
+  const n = networkFromEnv(env);
+  const explorers: Record<string, string> = { testnet: "https://ccdexplorer.io/testnet", mainnet: "https://ccdexplorer.io/mainnet" };
+  return {
+    name: n.network,
+    label: n.network[0]!.toUpperCase() + n.network.slice(1),
+    genesisPrefix: n.x402.replace(/^ccd:/, "").toLowerCase(),
+    explorer: env.CONCORDIUM_EXPLORER_URL ?? explorers[n.network] ?? null,
+  };
+}
+
+/**
  * The network every component reads Concordium from. CONCORDIUM_NETWORK=testnet (the default) uses the values above.
  * Any other network must be given in full: CONCORDIUM_CIS8_INDEX, CONCORDIUM_CIS8004_INDEX, CONCORDIUM_KEY_NAMESPACE
  * and X402_NETWORK. There are no built-in mainnet values on purpose: a missing one is an error, never a fallback to

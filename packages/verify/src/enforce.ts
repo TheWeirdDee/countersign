@@ -26,7 +26,7 @@ import {
 import type { PaymentPayload, PaymentRequirements, SettleResponse } from "@x402/core/types";
 import { decodePaymentSignatureHeader, encodePaymentRequiredHeader, encodePaymentResponseHeader } from "@x402/core/http";
 import { FacilitatorClient } from "./facilitator";
-import type { CountersignStore, NewDecision, SiteConfig } from "./store";
+import type { CountersignStore, NewDecision, PaymentRow, SiteConfig } from "./store";
 
 export { X402_TESTNET };
 
@@ -242,9 +242,36 @@ export function createCountersign(opts: CountersignOptions) {
         // even for the same URL: the handler may have side effects.
         return refuse("charge", "payment_invalid", { why: "this payment has already been consumed; check the original result before paying again" }, { "payment-response": encodePaymentResponseHeader(settledResponse(row.txHash)) }, {}, { payment: { id: row.id, ...paymentInfo, payer, walletMatch, tx: row.txHash, status: "settled" }, tags: ["payment-replay"] });
       }
-      if (row.status === "pending") return refuse("charge", "payment_failed", { why: "this payment is still settling; retry in a few seconds" }, { "retry-after": "5" }, {}, { payment: { id: row.id, ...paymentInfo, payer, walletMatch, status: "pending" } });
+      if (row.status === "pending") return recoverPending(row);
       return refuse("charge", "payment_failed", { why: row.error ?? "this payment already failed; sign a new one" }, { "payment-required": required() });
     }
+    // The same signed payment arrives again while its first attempt is unresolved (a lost response, a timeout, a
+    // crash). Ask the facilitator, which is idempotent per signed transaction and reads the chain by the hash it
+    // recorded before broadcasting: never a second transfer. If it settled, this retry gets the original receipt
+    // and the one execution it paid for; claimPendingPayment guarantees only one retry does.
+    async function recoverPending(row: PaymentRow): Promise<EnforceResult> {
+      const stillSettling = (tx?: string) =>
+        refuse("charge", "payment_failed", { why: `this payment is still settling${tx ? ` (transaction ${tx.slice(0, 12)}…)` : ""}; retry the same request in a few seconds` }, { "retry-after": "5" }, {}, { payment: { id: row.id, ...paymentInfo, payer, walletMatch, tx, status: "pending" } });
+      let st: SettleResponse;
+      try {
+        st = await fac.settle(payload, requirement);
+      } catch {
+        return stillSettling();
+      }
+      if (st.success && st.transaction) {
+        if (!(await opts.store.claimPendingPayment(row.id, st.transaction))) {
+          return refuse("charge", "payment_invalid", { why: "this payment has already been consumed; check the original result before paying again" }, { "payment-response": encodePaymentResponseHeader(settledResponse(st.transaction)) }, {}, { payment: { id: row.id, ...paymentInfo, payer, walletMatch, tx: st.transaction, status: "settled" }, tags: ["payment-replay"] });
+        }
+        const res = await pass("charge", { payment: { id: row.id, ...paymentInfo, payer, walletMatch, tx: st.transaction, status: "settled" }, tags: ["payment-recovered"] }, { "payment-response": encodePaymentResponseHeader({ ...st, payer }) });
+        await opts.store.finishPayment(row.id, { status: "settled", txHash: st.transaction, decisionId: res.decision.id });
+        return res;
+      }
+      if (st.errorReason === "settlement_in_progress") return stillSettling(st.transaction || undefined);
+      // The facilitator says it failed (rejected on chain, never broadcast, or expired off chain): no transfer happened.
+      await opts.store.finishPayment(row.id, { status: "failed", error: st.errorMessage ?? st.errorReason ?? "settlement failed", txHash: st.transaction || undefined });
+      return refuse("charge", "payment_failed", { why: `${st.errorMessage ?? st.errorReason ?? "settlement failed"}; sign a new payment` }, { "payment-required": required() }, {}, { payment: { id: row.id, ...paymentInfo, payer, walletMatch, tx: st.transaction || undefined, status: "failed" } });
+    }
+
     const vr = await fac.verify(payload, requirement).catch((e: Error) => ({ isValid: false, invalidReason: `facilitator unreachable: ${e.message}`, invalidMessage: undefined as string | undefined }));
     if (!vr.isValid) {
       await opts.store.finishPayment(row.id, { status: "failed", error: vr.invalidReason ?? "invalid" });
@@ -257,6 +284,9 @@ export function createCountersign(opts: CountersignOptions) {
       // Unknown outcome: stays pending and is reconciled from the chain; never retried here.
       return refuse("charge", "payment_failed", { why: `settlement outcome unknown (${(e as Error).message}); retry shortly` }, { "retry-after": "10" }, {}, { payment: { id: row.id, ...paymentInfo, payer, walletMatch, status: "pending" } });
     }
+    // Broadcast but not yet final: the payment stays pending; retrying the same request resolves it (recoverPending).
+    if (!st.success && st.errorReason === "settlement_in_progress")
+      return refuse("charge", "payment_failed", { why: `settlement in progress${st.transaction ? ` (transaction ${st.transaction.slice(0, 12)}…)` : ""}; retry the same request in a few seconds` }, { "retry-after": "5" }, {}, { payment: { id: row.id, ...paymentInfo, payer, walletMatch, tx: st.transaction || undefined, status: "pending" } });
     if (!st.success) {
       await opts.store.finishPayment(row.id, { status: "failed", error: st.errorReason ?? st.errorMessage ?? "settlement failed", txHash: st.transaction || undefined });
       return refuse("charge", "payment_failed", { why: st.errorMessage ?? st.errorReason ?? "settlement failed" }, { "payment-required": required() }, {}, { payment: { id: row.id, ...paymentInfo, payer, walletMatch, tx: st.transaction || undefined, status: "failed" } });

@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import type { StepResult } from "@/lib/demo/types";
+import { isUnavailable, type StepResult } from "@/lib/demo/types";
 import { reasonTitle } from "@/components/step";
 import { Button, Card, Chip, Mono } from "@/components/ui";
 import { DEMO_SITE } from "@/lib/site-url";
@@ -15,6 +15,26 @@ const WHO = { ada: "Ada's request", evil: "The impostor's request" } as const;
 
 function Verdict({ allowed, text }: { allowed: boolean; text: string }) {
   return allowed ? <Chip tone="ok">Allowed</Chip> : <Chip tone="bad">{`Refused: ${text}`}</Chip>;
+}
+
+const UNAVAILABLE = "Registry temporarily unavailable";
+const RETRY_NOTE = "Concordium didn't answer, so Countersign refused the request rather than guess (it fails closed). This is an outage, not a verdict on the agent. Try again shortly.";
+
+/** Headline for one side. An outage is never shown as an allow or a refusal of that agent. */
+function Outcome({ s, who, title, body }: { s: StepResult; who: string; title: string; body: string }) {
+  const down = isUnavailable(s);
+  return (
+    <Card className="p-4">
+      <p className={down ? "text-base font-semibold text-warn" : "text-base font-semibold"}>{down ? `${UNAVAILABLE}: ${who}` : title}</p>
+      <p className="mt-1 text-sm text-ink-2">
+        {down ? RETRY_NOTE : body}{" "}
+        <span className="text-muted">
+          HTTP {s.status}
+          {s.retried ? " · after one automatic retry" : ""}
+        </span>
+      </p>
+    </Card>
+  );
 }
 
 export function CompareClient() {
@@ -66,25 +86,20 @@ export function CompareClient() {
       {(ada || evil) && (
         <div className="mt-6 grid gap-3 md:grid-cols-2" aria-live="polite">
           {ada && (
-            <Card className="p-4">
-              <p className="text-base font-semibold">{ada.status! < 400 ? "Ada allowed" : "Ada refused"}</p>
-              <p className="mt-1 text-sm text-ink-2">
-                {ada.status! < 400
-                  ? "She signed with the key registered to her owner's account, so Countersign let her in."
-                  : `Countersign refused her: ${reasonTitle(ada.reason)}.`}{" "}
-                <span className="text-muted">HTTP {ada.status}</span>
-              </p>
-            </Card>
+            <Outcome
+              s={ada}
+              who="Ada's request"
+              title={ada.status! < 400 ? "Ada allowed" : "Ada refused"}
+              body={ada.status! < 400 ? "She signed with the key registered to her owner's account, so Countersign let her in." : `Countersign refused her: ${reasonTitle(ada.reason)}.`}
+            />
           )}
           {evil && (
-            <Card className="p-4">
-              <p className="text-base font-semibold">{evil.status! >= 400 ? "Copied badge refused" : "Copied badge let in"}</p>
-              <p className="mt-1 text-sm text-ink-2">
-                {evil.baseline?.verdict === "allowed" ? "The badge lookup alone accepted it. " : ""}
-                {evil.status! >= 400 ? `Countersign refused it: ${reasonTitle(evil.reason)}. The impostor named Ada's key but can't sign with it.` : "Countersign let it in."}{" "}
-                <span className="text-muted">HTTP {evil.status}</span>
-              </p>
-            </Card>
+            <Outcome
+              s={evil}
+              who="the impostor's request"
+              title={evil.status! >= 400 ? "Copied badge refused" : "Copied badge let in"}
+              body={`${evil.baseline?.verdict === "allowed" ? "The badge lookup alone accepted it. " : ""}${evil.status! >= 400 ? `Countersign refused it: ${reasonTitle(evil.reason)}. The impostor named Ada's key but can't sign with it.` : "Countersign let it in."}`}
+            />
           )}
         </div>
       )}
@@ -124,7 +139,7 @@ export function CompareClient() {
                       {r.step.baseline && <p className="mt-1 text-muted"><Mono>{r.step.baseline.detail}</Mono></p>}
                     </td>
                     <td className="border-b border-line-2 px-3 py-3">
-                      {r.step.status != null && <Verdict allowed={r.step.status < 400} text={reasonTitle(r.step.reason)} />}
+                      {r.step.status != null && (isUnavailable(r.step) ? <Chip tone="warn">{UNAVAILABLE}</Chip> : <Verdict allowed={r.step.status < 400} text={reasonTitle(r.step.reason)} />)}
                       <p className="mt-1 text-muted">
                         HTTP <span className="tabular">{r.step.status}</span>
                         {r.step.decisionId && (

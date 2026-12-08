@@ -1,10 +1,12 @@
 "use client";
 import { useState } from "react";
-import { DEFAULT_GOAL, SCENARIOS, type Scenario, type StepResult } from "@/lib/demo/types";
+import { DEFAULT_GOAL, SCENARIOS, type RunOutcome, type Scenario, type StepResult } from "@/lib/demo/types";
 import { StepRow } from "@/components/step";
 import { Button, Card, Empty } from "@/components/ui";
 
-type Status = { kind: "idle" } | { kind: "running"; scenario: Scenario } | { kind: "done"; text: string } | { kind: "error"; text: string };
+// "done" is only a run that showed what the scenario is meant to show; "warn" finished but didn't (an outage or
+// other answers); "error" stopped before the end.
+type Status = { kind: "idle" } | { kind: "running"; scenario: Scenario } | { kind: "done"; text: string } | { kind: "warn"; text: string; unavailable: boolean } | { kind: "error"; text: string };
 
 export function TryClient() {
   const [steps, setSteps] = useState<StepResult[]>([]);
@@ -42,6 +44,7 @@ export function TryClient() {
       const reader = res.body.getReader();
       const dec = new TextDecoder();
       let buf = "";
+      let terminal = false;
       for (;;) {
         const { value, done } = await reader.read();
         if (done) break;
@@ -51,15 +54,26 @@ export function TryClient() {
           const line = buf.slice(0, nl);
           buf = buf.slice(nl + 1);
           if (!line.trim()) continue;
-          const msg = JSON.parse(line) as { type: string; step?: StepResult; ms?: number; decisions?: number; message?: string };
+          const msg = JSON.parse(line) as { type: string; step?: StepResult; ms?: number; decisions?: number; message?: string; outcome?: RunOutcome; note?: string };
           if (msg.type === "step" && msg.step) {
             got.push(msg.step);
             setSteps((s) => [...s, msg.step!]);
           }
-          if (msg.type === "done") setStatus({ kind: "done", text: `Done in ${((msg.ms ?? 0) / 1000).toFixed(1)} s.` });
-          if (msg.type === "error") setStatus({ kind: "error", text: unfinished(msg.message) });
+          if (msg.type === "done") {
+            terminal = true;
+            const secs = `${((msg.ms ?? 0) / 1000).toFixed(1)} s`;
+            if (msg.outcome === "as_expected") setStatus({ kind: "done", text: `Done in ${secs}.` });
+            else if (msg.outcome === "unavailable") setStatus({ kind: "warn", unavailable: true, text: `Registry temporarily unavailable. ${msg.note ?? ""}` });
+            else setStatus({ kind: "warn", unavailable: false, text: `Finished in ${secs} with unexpected results. ${msg.note ?? ""}` });
+          }
+          if (msg.type === "error") {
+            terminal = true;
+            setStatus({ kind: "error", text: unfinished(msg.message) });
+          }
         }
       }
+      // The connection closed without a terminal event: the run was cut off, not finished.
+      if (!terminal) setStatus({ kind: "error", text: unfinished("the connection closed before the run reported its end") });
     } catch (e) {
       setStatus({ kind: "error", text: unfinished((e as Error).message) });
     }
@@ -102,8 +116,14 @@ export function TryClient() {
               )}
             </Button>
             {ran === k && status.kind !== "idle" && !running && (
-              <a href="#stream" className={`text-xs ${status.kind === "error" ? "text-bad" : "text-accent"} hover:underline`}>
-                {status.kind === "error" ? "Didn't finish, see below ↓" : `Done: ${counted} below ↓`}
+              <a href="#stream" className={`text-xs ${status.kind === "error" ? "text-bad" : status.kind === "warn" ? "text-warn" : "text-accent"} hover:underline`}>
+                {status.kind === "error"
+                  ? "Didn't finish, see below ↓"
+                  : status.kind === "warn"
+                    ? status.unavailable
+                      ? "Registry temporarily unavailable, see below ↓"
+                      : "Unexpected results, see below ↓"
+                    : `Done: ${counted} below ↓`}
               </a>
             )}
           </Card>
@@ -123,7 +143,7 @@ export function TryClient() {
         <h2 id="stream" className="mb-2 scroll-mt-20 text-lg font-semibold">
           {ran ? `Decisions: ${SCENARIOS[ran].title}` : "Decisions"}
         </h2>
-        <p id="run-status" role="status" aria-live="polite" className={status.kind === "error" ? "mb-3 text-sm text-bad" : "mb-3 text-sm text-muted"}>
+        <p id="run-status" role="status" aria-live="polite" className={status.kind === "error" ? "mb-3 text-sm text-bad" : status.kind === "warn" ? "mb-3 text-sm text-warn" : "mb-3 text-sm text-muted"}>
           {status.kind === "running" ? "Checking with Concordium…" : status.kind === "idle" ? "" : status.kind === "done" ? `${status.text} ${counted} recorded; each links to its full trace.` : status.text}
         </p>
         {steps.length ? (

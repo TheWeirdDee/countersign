@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { Button, Card, Chip, cx } from "@/components/ui";
 import { explainWalletError, explorerTx, sendUpdate, type WalletTx } from "./wallet";
+import type { PublicNetwork } from "@countersign/core";
 
 /**
  * Add an agent from the browser. The agent's key is created (or loaded) here and never leaves this page; the
@@ -36,7 +37,7 @@ function download(name: string, text: string, type = "application/json") {
   URL.revokeObjectURL(a.href);
 }
 
-export function SetupWizard({ owner }: { owner: string }) {
+export function SetupWizard({ owner, net }: { owner: string; net: PublicNetwork }) {
   const [jwk, setJwk] = useState<Jwk | null>(null);
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
@@ -63,7 +64,7 @@ export function SetupWizard({ owner }: { owner: string }) {
       const done = await f();
       if (done) setOk(done);
     } catch (e) {
-      setErr(explainWalletError(e));
+      setErr(explainWalletError(e, net));
     } finally {
       setBusy("");
     }
@@ -99,9 +100,9 @@ export function SetupWizard({ owner }: { owner: string }) {
   }
   async function wallet(step: string, tx: WalletTx) {
     setBusy("Approve the transaction in your wallet…");
-    const hash = await sendUpdate(owner, tx);
+    const hash = await sendUpdate(net, owner, tx);
     setTxs((t) => ({ ...t, [step]: hash }));
-    setBusy("Submitted. Waiting for the transaction to finalise on testnet (about 10 seconds)…");
+    setBusy(`Submitted. Waiting for the transaction to finalise on ${net.name} (about 10 seconds)…`);
     for (let i = 0; i < 30; i++) {
       await new Promise((r) => setTimeout(r, 3000));
       const s = await api<Status>({ step: "status", publicKeyHex: pk });
@@ -176,7 +177,7 @@ export function SetupWizard({ owner }: { owner: string }) {
         {boundElsewhere && <p className="mt-2 text-bad">This key is bound to another account ({status!.boundTo}). Use a new key.</p>}
         <Button className="mt-3" onClick={bind} disabled={!jwk || !!busy || bound || boundElsewhere || !status}>Bind with my wallet</Button>
         {!bound && <Why>{!jwk ? "Create or load a key in step 1 first." : !status ? "Press “Check what’s already on Concordium” in step 2 first." : null}</Why>}
-        <Tx hash={txs.bind} />
+        <Tx net={net} hash={txs.bind} />
         {at === 3 && <Note busy={busy} err={err} ok={ok} />}
       </Step>
 
@@ -184,7 +185,7 @@ export function SetupWizard({ owner }: { owner: string }) {
         <p>Mints your agent&rsquo;s registry entry, pointing at the bound key.</p>
         <Button className="mt-3" onClick={register} disabled={!bound || registered || !!busy}>Register with my wallet</Button>
         {!registered && !bound && <Why>Bind the key in step 3 first.</Why>}
-        <Tx hash={txs.register} />
+        <Tx net={net} hash={txs.register} />
         {registered && <p className="mt-2 font-mono text-xs text-muted">Token {status!.agent!.tokenAddress} (#{status!.agent!.tokenId})</p>}
         {at === 4 && <Note busy={busy} err={err} ok={ok} />}
       </Step>
@@ -220,7 +221,7 @@ export function SetupWizard({ owner }: { owner: string }) {
         <p>Once {cardUrl || "your card URL"} serves exactly these bytes, your wallet records the URL and its hash on Concordium.</p>
         <Button className="mt-3" onClick={pin} disabled={!card || pinned || !!busy}>Pin with my wallet</Button>
         {!pinned && !card && <Why>Build the Agent Card in step 5 and publish it at your card URL first.</Why>}
-        <Tx hash={txs.set_uri} />
+        <Tx net={net} hash={txs.set_uri} />
         {at === 6 && <Note busy={busy} err={err} ok={ok} />}
       </Step>
 
@@ -322,13 +323,18 @@ function Field({ label, value, onChange, placeholder, required, hint, invalid }:
   );
 }
 
-function Tx({ hash }: { hash?: string }) {
+function Tx({ net, hash }: { net: PublicNetwork; hash?: string }) {
   if (!hash) return null;
+  const href = explorerTx(net, hash);
   return (
     <p className="mt-2 text-xs">
-      <a className="text-accent underline" href={explorerTx(hash)} target="_blank" rel="noreferrer">
-        Transaction {hash.slice(0, 10)}… on CCDExplorer
-      </a>
+      {href ? (
+        <a className="text-accent underline" href={href} target="_blank" rel="noreferrer">
+          Transaction {hash.slice(0, 10)}… on CCDExplorer
+        </a>
+      ) : (
+        <span className="font-mono">Transaction {hash}</span>
+      )}
     </p>
   );
 }

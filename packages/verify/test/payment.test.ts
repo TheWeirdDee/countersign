@@ -46,6 +46,7 @@ it("executes a fresh payment once and refuses reuse on the same or another resou
         return { created: true, row: payment };
       },
       finishPayment: async (_id, update) => { Object.assign(payment!, { status: update.status, txHash: update.txHash ?? null }); },
+      claimPendingPayment: async (_id, tx) => { if (payment?.status !== "pending") return false; Object.assign(payment, { status: "settled", txHash: tx }); return true; },
       recordPaymentRequired: async () => "", takeRateToken: async () => ({ allowed: true, retryAfterS: 0 }), attestation: async () => undefined,
     },
   });

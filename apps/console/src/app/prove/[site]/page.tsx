@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { q1 } from "@countersign/db";
+import { publicNetwork } from "@countersign/core";
 import { Card, Mono, PageTitle } from "@/components/ui";
 import { ProveClient } from "./prove-client";
 
@@ -42,7 +43,7 @@ export default async function ProvePage({ params, searchParams }: { params: Prom
         <p className="mt-3 text-muted">
           Why one account: a site&rsquo;s age rule asks about the person behind the agent making the request, and Countersign knows that person only by the account that owns the agent on Concordium. A proof from some other account would say nothing about them. New to the wallet? See the <a className="text-accent underline" href="/guide#wallet">guide</a>.
         </p>
-        <ProveClient site={site} owner={owner} attribute={attribute} />
+        <ProveClient site={site} owner={owner} attribute={attribute} net={publicNetwork()} />
       </Card>
     </div>
   );

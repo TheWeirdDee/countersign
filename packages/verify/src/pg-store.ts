@@ -134,6 +134,11 @@ export const pgStore: CountersignStore = {
     );
   },
 
+  async claimPendingPayment(id, txHash) {
+    const r = await q("update payments set status = 'settled', tx_hash = $2, error = null, settled_at = now() where id = $1 and status = 'pending' returning 1", [id, txHash]);
+    return r.length === 1;
+  },
+
   async recordPaymentRequired(p) {
     const id = uuidv7();
     await q(

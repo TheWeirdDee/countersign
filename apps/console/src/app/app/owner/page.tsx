@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { explorerAccount } from "@countersign/core/explorer";
+import { publicNetwork } from "@countersign/core";
 import { Card, Chip, Empty, Eyebrow, Mono, PageTitle } from "@/components/ui";
 import { reasonTitle } from "@/components/step";
 import { currentOwner, ownerAgents, ownerInbox } from "@/lib/owner";
@@ -30,7 +30,7 @@ export default async function OwnerPage() {
           </ol>
         </Card>
         <Card className="p-6">
-          <OwnerSignIn />
+          <OwnerSignIn net={publicNetwork()} />
           <p className="mt-4 text-xs text-muted">Testnet only. Signing in signs a one-time message with your wallet; it isn&rsquo;t a transaction and shares nothing but your account address.</p>
         </Card>
       </div>
@@ -45,7 +45,7 @@ export default async function OwnerPage() {
         sub={
           <>
             Signed in as{" "}
-            <a className="text-accent underline" href={explorerAccount(owner)} target="_blank" rel="noreferrer">
+            <a className="text-accent underline" href={publicNetwork().explorer ? `${publicNetwork().explorer}/account/${owner}` : undefined} target="_blank" rel="noreferrer">
               <Mono>{owner}</Mono>
             </a>
           </>
@@ -144,7 +144,7 @@ export default async function OwnerPage() {
         <Eyebrow>With your Browser Wallet</Eyebrow>
         <h2 id="add-h" className="display mt-3 text-2xl">Add an agent</h2>
         <p className="mb-4 mt-2 max-w-2xl text-sm text-muted">Each on-chain step is built by Concordium&rsquo;s Agent Registry for your account; your wallet shows it and submits it. Testnet transactions cost a little test CCD.</p>
-        <SetupWizard owner={owner} />
+        <SetupWizard owner={owner} net={publicNetwork()} />
       </section>
     </div>
   );

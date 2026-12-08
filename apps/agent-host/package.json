@@ -9,6 +9,7 @@
     "build": "node build.mjs"
   },
   "dependencies": {
+    "@concordium/web-sdk": "12.1.0",
     "@countersign/agent": "workspace:*",
     "@countersign/core": "workspace:*",
     "@countersign/verify": "workspace:*",

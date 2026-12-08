@@ -39,7 +39,7 @@ it.skipIf(!enabled)("a payer's hourly cap holds under parallel settlements", asy
   expect(results.filter((r) => r === "reserved")).toHaveLength(3);
 }, 60_000);
 
-it.skipIf(!enabled)("reconcile releases a reservation that was never submitted", async () => {
+it.skipIf(!enabled)("reconcile releases a reservation that was never broadcast", async () => {
   await db.q(
     `insert into facilitator_settlements (payload_sha256, payer, network, asset, amount_atomic, pay_to, status, fee_reserved_microccd, created_at)
      values ($1,$2,'ccd:test','CCD',1,$3,'submitting',7500000, now() - interval '11 minutes')`,
@@ -48,5 +48,5 @@ it.skipIf(!enabled)("reconcile releases a reservation that was never submitted",
   await mod.reconcile(200);
   const r = await db.q1<{ status: string; error: string }>("select status, error from facilitator_settlements where payload_sha256 = $1", [`${tag}-stale`]);
   expect(r?.status).toBe("failed");
-  expect(r?.error).toMatch(/never submitted/);
+  expect(r?.error).toMatch(/never broadcast/);
 }, 60_000);

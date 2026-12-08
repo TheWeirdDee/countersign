@@ -69,6 +69,7 @@ Live store at commit `7539423`, Concordium testnet, unless noted.
 | The same signed payment again, same item (NW-1001) | HTTP 402 `payment_invalid`, nothing executed or transferred |
 | The same signed payment again, another item (NW-1002) | HTTP 402 `payment_invalid`, nothing executed or transferred |
 | Network fee of a sponsored transfer, read with `getBlockItemStatus` | 635 energy; sponsor paid 7.138462 test CCD ([`c04ceb53…`](https://ccdexplorer.io/testnet/transaction/c04ceb53d592e375d577f39c4b706a539759e0af04799c04798b40fa9bfb916d), [`bae0bb5a…`](https://ccdexplorer.io/testnet/transaction/bae0bb5a0237fd6ce68efeb843d447809d7135b8a8db6ff445bae0b64fdf2f6e)) and 7.132417 test CCD ([`ff62ad88…`](https://ccdexplorer.io/testnet/transaction/ff62ad88901b4158873c158603bfad45f43227832893715355a943c79c58b045)); the paying agent paid 0 |
+| Reuse in the live record (7 December): one signed payment, [`d00e628f…`](https://ccdexplorer.io/testnet/transaction/d00e628fd870d4ab7985413b45cc29e94b0a89ebe0b7b2afed1d28827132bd53) | [HTTP 200, paid](https://countersign-live.vercel.app/app/sites/northwind/decisions/01a25110-f3a4-71f2-b704-12dcd976c011) at 15:13:15 UTC, then [402 `payment_invalid`](https://countersign-live.vercel.app/app/sites/northwind/decisions/01a25111-1b6a-732e-be76-73d41a9d696b) and [402 `payment_invalid`](https://countersign-live.vercel.app/app/sites/northwind/decisions/01a25111-2511-7bdc-bf06-624039603b47) for the same payment 10 and 12 seconds later, each naming the original transaction |
 | Age rule before a proof exists: Ada → `/restricted` | HTTP 403 `attribute_required` with the proof link ([decision](https://countersign-live.vercel.app/app/sites/northwind/decisions/01a254c7-0ede-711b-b9b2-e7bef42356df)) |
 
 The fee is a testnet observation. Concordium prices energy in euros and converts it with an on-chain exchange rate that differs between testnet and mainnet, so it is not a mainnet cost estimate; measuring that is the first item of the cost gate in the README.
@@ -84,4 +85,21 @@ Code changes measured the same day, not on the live site (local PostgreSQL 16.16
 | 10 parallel settlements from one payer against an hourly cap of 3 | exactly 3 reserved |
 | A reservation never submitted, older than 10 minutes | released by reconciliation, marked failed |
 | 20 parallel demo-agent payments of 0.01 against a 0.05 daily cap | exactly 5 reserved |
-| Unit tests | 82 of 82 passed with `COUNTERSIGN_DB_TEST=1` and a database; 76 passed and 6 skipped without one |
+| Unit tests (at `7bd1649`) | 82 of 82 passed with `COUNTERSIGN_DB_TEST=1` and a database; 76 passed and 6 skipped without one |
+
+### Later on 8 December: a fallback crash, outages in the demo, payment recovery
+
+An outside re-audit saw Compare give Ada HTTP 503 `registry_unavailable` once ([decision](https://countersign-live.vercel.app/app/sites/northwind/decisions/01a254e6-da82-7025-ab69-fe73d7208427), 09:05 UTC, no checks recorded), and the live end-to-end run on `7bd1649` failed at the same step. The store's logs gave the cause: `ReferenceError: __dirname is not defined` inside the Concordium SDK. Since `fde4e2f`, an index answer of "key not bound" is confirmed with a direct chain read, and in the bundled store that chain reader couldn't load the SDK. The request was refused (fail closed), but reported as an outage. Fixed the same day:
+
+| Change | Checked how |
+|---|---|
+| The store and agent host load the Concordium SDK from `node_modules` instead of bundling it | The bundled reader reproduced the error locally; the unbundled one read the chain. Vercel's file tracer (`@vercel/nft`) includes the SDK and its WebAssembly in the function |
+| A chain reader that can't load now counts as "registry unavailable" (falls back, or fails closed with that reason), never as a crash | unit tests |
+| Compare retries a read-only request once after a 503 `registry_unavailable`; a second outage is shown as "Registry temporarily unavailable", never as Ada refused or allowed | [`e2e/outage.spec.ts`](e2e/outage.spec.ts) (API answers replaced in the browser), [`apps/console/test/demo-outcome.test.ts`](apps/console/test/demo-outcome.test.ts) |
+| Every Try it run ends with an explicit outcome checked against what the scenario should show; only that is "Done". A stream that ends without its final event is reported as cut off | same |
+| The facilitator records the transaction hash (computed from the signed transaction) and its expiry **before** broadcasting; if that write fails, nothing is sent | [`apps/facilitator/test/recovery.test.ts`](apps/facilitator/test/recovery.test.ts): the same hash from the SDK's JSON and from the x402 wire form |
+| Chain finalized, response lost: retrying the same request returns the original receipt and the one execution paid for, with no second transfer; racing retries get exactly one execution | [`packages/verify/test/payment-recovery.test.ts`](packages/verify/test/payment-recovery.test.ts), and [`payment-claim.test.ts`](packages/verify/test/payment-claim.test.ts) on PostgreSQL 16 (12 racing claims, 1 wins) |
+| A transaction the chain has no record of is failed only after its expiry; until then it stays unknown | same facilitator tests |
+| The fee reservation is the transaction's energy limit × the chain's energy price + 25%, with an energy cap of 1,500 per settlement (a transfer uses 635) | same; price read from testnet chain parameters: 10,453 µCCD per energy at 10:30 UTC |
+| The owner wallet pages take the network from the server's configuration (genesis check, explorer links, messages) instead of assuming testnet | [`packages/core/test/public-network.test.ts`](packages/core/test/public-network.test.ts); not yet dry-run against a mainnet wallet |
+| Unit tests | 104 of 104 passed with `COUNTERSIGN_DB_TEST=1` and a database |

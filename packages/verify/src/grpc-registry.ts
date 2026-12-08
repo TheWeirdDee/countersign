@@ -34,13 +34,23 @@ export class GrpcRegistryReader implements RegistryReader {
 
   constructor(private readonly cfg: NetworkConfig, private readonly opts: GrpcRegistryOptions = {}) {}
 
+  /**
+   * Load the SDK and open the client. A failure here (the SDK can't load in this runtime, or the client can't be
+   * built) is this reader being unavailable, never a verdict: it becomes RegistryUnavailableError, so the pipeline
+   * falls back or fails closed with an honest reason, and the next request tries again.
+   */
   private conn() {
     this.sdk ??= (async () => {
-      const sdk = await import("@concordium/web-sdk");
-      const { ConcordiumGRPCNodeClient, credentials } = await import("@concordium/web-sdk/nodejs");
-      const host = this.opts.host ?? process.env.CONCORDIUM_GRPC_HOST ?? (this.cfg.network === "mainnet" ? "grpc.mainnet.concordium.software" : "grpc.testnet.concordium.com");
-      const port = this.opts.port ?? Number(process.env.CONCORDIUM_GRPC_PORT ?? 20000);
-      return { sdk, client: new ConcordiumGRPCNodeClient(host, port, credentials.createSsl(), { timeout: this.opts.timeoutMs ?? 8000 }) };
+      try {
+        const sdk = await import("@concordium/web-sdk");
+        const { ConcordiumGRPCNodeClient, credentials } = await import("@concordium/web-sdk/nodejs");
+        const host = this.opts.host ?? process.env.CONCORDIUM_GRPC_HOST ?? (this.cfg.network === "mainnet" ? "grpc.mainnet.concordium.software" : "grpc.testnet.concordium.com");
+        const port = this.opts.port ?? Number(process.env.CONCORDIUM_GRPC_PORT ?? 20000);
+        return { sdk, client: new ConcordiumGRPCNodeClient(host, port, credentials.createSsl(), { timeout: this.opts.timeoutMs ?? 8000 }) };
+      } catch (e) {
+        this.sdk = undefined;
+        throw new RegistryUnavailableError(`Concordium gRPC client failed to load: ${(e as Error).message}`);
+      }
     })();
     return this.sdk;
   }

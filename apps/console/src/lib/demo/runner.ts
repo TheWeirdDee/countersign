@@ -4,7 +4,7 @@ import { q, q1 } from "@countersign/db";
 import { STORE_URL, DEMO_SITE, ADA_QUOTES_SITE, BAN_SITE } from "@/lib/site-url";
 import { agentFetch, agentKey, AGENT_HOST, DISPLAY, SIGNATURE_AGENT, type DemoAgent } from "./agents";
 
-import { DEFAULT_GOAL, SCENARIOS, type Scenario, type StepResult } from "./types";
+import { assessRun, DEFAULT_GOAL, retryOnceIfUnavailable, SCENARIOS, type Scenario, type StepResult } from "./types";
 
 /** The Concordium network this deployment reads (CONCORDIUM_NETWORK; testnet by default). */
 const NET = networkFromEnv();
@@ -89,10 +89,11 @@ async function ownerOf(name: DemoAgent): Promise<string> {
 export async function compareOne(who: "ada" | "evil"): Promise<StepResult> {
   const ada = await adaPublic();
   const baseline = await badgeLookupOnly(ada.badge);
-  const step =
+  const send = () =>
     who === "ada"
-      ? await signedGet("ada", "/api/catalog", "Signs with her own registered key", false, ada.badge ? { "x-agent-badge": ada.badge } : {})
-      : await impostorGet("/api/catalog", ada);
+      ? signedGet("ada", "/api/catalog", "Signs with her own registered key", false, ada.badge ? { "x-agent-badge": ada.badge } : {})
+      : impostorGet("/api/catalog", ada);
+  const step = await retryOnceIfUnavailable(send);
   return { ...step, baseline };
 }
 
@@ -138,7 +139,7 @@ export async function runScenario(scenario: Scenario, ipHash: string | null, onS
         await resetDemo(BAN_SITE);
       }
     }
-    await q("update demo_runs set status = 'done', detail = $2, finished_at = now() where id = $1", [runId, JSON.stringify({ steps })]);
+    await q("update demo_runs set status = 'done', detail = $2, finished_at = now() where id = $1", [runId, JSON.stringify({ steps, ...assessRun(scenario, steps) })]);
   } catch (e) {
     await q("update demo_runs set status = 'failed', detail = $2, finished_at = now() where id = $1", [runId, JSON.stringify({ steps, error: (e as Error).message })]);
     throw e;

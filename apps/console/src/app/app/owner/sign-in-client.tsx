@@ -2,8 +2,9 @@
 import { useState } from "react";
 import { Button } from "@/components/ui";
 import { connectAccount, explainWalletError, getWallet } from "./wallet";
+import type { PublicNetwork } from "@countersign/core";
 
-export function OwnerSignIn() {
+export function OwnerSignIn({ net }: { net: PublicNetwork }) {
   const [msg, setMsg] = useState("");
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
@@ -12,7 +13,7 @@ export function OwnerSignIn() {
     setErr("");
     try {
       setMsg("Connecting to your Browser Wallet…");
-      const account = await connectAccount();
+      const account = await connectAccount(net);
       const c = await fetch("/api/owner/challenge", { method: "POST" });
       const { message } = (await c.json()) as { message: string };
       setMsg("Approve the sign-in message in your wallet. It isn't a transaction and costs nothing.");
@@ -23,7 +24,7 @@ export function OwnerSignIn() {
       if (!r.ok) throw new Error(j.error ?? `Sign-in failed (${r.status}).`);
       window.location.reload();
     } catch (e) {
-      setErr(explainWalletError(e));
+      setErr(explainWalletError(e, net));
       setMsg("");
     } finally {
       setBusy(false);

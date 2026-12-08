@@ -2,10 +2,11 @@
 import { useState } from "react";
 import { Button, Chip } from "@/components/ui";
 import { connectAccount, ensureConnected, explainWalletError } from "@/app/app/owner/wallet";
+import type { PublicNetwork } from "@countersign/core";
 
 type State = { kind: "idle" } | { kind: "busy"; msg: string } | { kind: "ok"; expiresAt: string; account: string } | { kind: "error"; msg: string };
 
-export function ProveClient({ site, owner, attribute }: { site: string; owner: string; attribute: string }) {
+export function ProveClient({ site, owner, attribute, net }: { site: string; owner: string; attribute: string; net: PublicNetwork }) {
   const [s, setS] = useState<State>({ kind: "idle" });
   async function prove() {
     try {
@@ -15,8 +16,8 @@ export function ProveClient({ site, owner, attribute }: { site: string; owner: s
       if (!wallet) return setS({ kind: "error", msg: "The Concordium Browser Wallet isn't installed or enabled in this browser." });
       setS({ kind: "busy", msg: owner ? "Connecting to the wallet. Approve the connection if it asks, and include the owner account." : "Connecting to the wallet. Approve the connection if it asks." });
       let account = owner;
-      if (owner) await ensureConnected(owner);
-      else account = await connectAccount();
+      if (owner) await ensureConnected(net, owner);
+      else account = await connectAccount(net);
       setS({ kind: "busy", msg: `Proving for ${account.slice(0, 4)}…${account.slice(-4)}, the account selected in your wallet. To use another, switch account in the wallet and press the button again.` });
       setS({ kind: "busy", msg: "Preparing the request…" });
       const c = await fetch("/api/v1/proofs/challenge", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ site, owner: account, attribute }) });
@@ -30,7 +31,7 @@ export function ProveClient({ site, owner, attribute }: { site: string; owner: s
       if (r.ok) setS({ kind: "ok", expiresAt: r.expiresAt!, account });
       else setS({ kind: "error", msg: r.why ?? r.error ?? "The proof wasn't accepted." });
     } catch (e) {
-      setS({ kind: "error", msg: explainWalletError(e) });
+      setS({ kind: "error", msg: explainWalletError(e, net) });
     }
   }
   return (
