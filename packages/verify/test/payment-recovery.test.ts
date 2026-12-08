@@ -118,3 +118,35 @@ it("racing retries of a recovered payment: exactly one execution", async () => {
   expect(results.filter((r) => r.kind === "respond" && r.decision.reason === "payment_invalid")).toHaveLength(3);
   expect(t.chain.transfers).toBe(1);
 });
+
+it("original settlement finishing concurrently with a recovery retry: one transfer, one execution, both get the receipt", async () => {
+  const t = await setup();
+  // Re-stub the facilitator: the first /settle (the original request) is held open until released; any later
+  // /settle (the recovery retry) sees the payment already final on chain, as the idempotent facilitator would.
+  let release!: () => void;
+  const held = new Promise<void>((r) => (release = r));
+  let settleCalls = 0;
+  vi.stubGlobal("fetch", async (input: URL | string) => {
+    const path = new URL(String(input)).pathname;
+    if (path === "/supported") return Response.json({ kinds: [{ scheme: "exact", network: X402_TESTNET, extra: { feePayer: "sponsor" } }] });
+    if (path === "/verify") return Response.json({ isValid: true });
+    if (path === "/settle") {
+      settleCalls++;
+      t.chain.transfers = 1; // one signed transaction: at most one transfer, however often it is settled
+      if (settleCalls === 1) await held;
+      return Response.json({ success: true, transaction: "original-transaction", network: X402_TESTNET, payer: "owner" });
+    }
+    throw new Error(`Unexpected facilitator request: ${path}`);
+  });
+  const original = t.send();
+  await vi.waitFor(() => expect(settleCalls).toBe(1));
+  const recovery = await t.send(); // arrives while the original is still waiting for its settlement response
+  release();
+  const first = await original;
+  const results = [first, recovery];
+  expect(results.filter((r) => r.kind === "pass")).toHaveLength(1);
+  const other = results.find((r) => r.kind === "respond")!;
+  expect(other.decision.reason).toBe("payment_invalid");
+  if (other.kind === "respond") expect(JSON.parse(Buffer.from(other.response.headers.get("payment-response")!, "base64").toString()).transaction).toBe("original-transaction");
+  expect(t.chain.transfers).toBe(1);
+});

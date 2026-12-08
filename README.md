@@ -18,7 +18,7 @@ Live demo: https://countersign-live.vercel.app · New here? The [guide](https://
 | | Where | What you'll see |
 |---|---|---|
 | **Compare live** | [/compare](https://countersign-live.vercel.app/compare) | Ada's signed request gets 200; a copy of her valid badge, signed with another key, gets 403 `bad_signature`. A badge-only check lets both in. |
-| **Run all four scenarios** | [/try](https://countersign-live.vercel.app/try) | The comparison, payments in both directions, blocking an owner account, and Ada planning and buying. Every row links to its decision. |
+| **Run all five scenarios** | [/try](https://countersign-live.vercel.app/try) | The comparison, payments in both directions, blocking an owner account, Ada planning and buying, and the age check with Concordium ID. Every row links to its decision. |
 | **Watch the demo** | link added here when the video is published | The same flows, narrated, in about two minutes. |
 | **View on-chain proof** | [/evidence](https://countersign-live.vercel.app/evidence) | Every claim one click from its proof: live decisions, both payment receipts with the decisions they paid for, the anchored record, the age proof, measured results. |
 
@@ -175,6 +175,17 @@ Real testnet transactions from the demo:
 - Ada's key binding: [`dfbe7d91…`](https://ccdexplorer.io/testnet/transaction/dfbe7d914327027449ca5c5cbeede02c7aad4bb1f19c2d482c1ef0f03308774a). Ada's registration: [`1e86a049…`](https://ccdexplorer.io/testnet/transaction/1e86a04998f7bbc4cd0948cf23029588c2da69762967c43e1eb4df24dee9e3f2). Bram's registration: [`22a14b95…`](https://ccdexplorer.io/testnet/transaction/22a14b957eddbacd2a1e37f16b2f0ce3bdab9aaae513ed70469cfb77f518b517). Cleo's registration: [`33721e09…`](https://ccdexplorer.io/testnet/transaction/33721e096b0ff19c2c1e13220a604c6ecb65efb96641f5141551a152b4d31235).
 - Ada pays the store 0.01 CCD for live stock: [`b5f95555…`](https://ccdexplorer.io/testnet/transaction/b5f955552dee9ceb9bb50297303aa0ccd9185e6fa62aa6cf0de2be1dd785e869). Cleo pays Ada's own Countersign-protected `/quote` endpoint 0.02 CCD: [`752f88f0…`](https://ccdexplorer.io/testnet/transaction/752f88f03782035abce347120a653bef2b3d63c547c03734b428e11f977cc269).
 - Decision-record anchors: Northwind, records 1–106: [`d8607d8f…`](https://ccdexplorer.io/testnet/transaction/d8607d8f0e860114df020f7ca0a7c8e184ca1f46436948f7cef5600a8baa1f84). Ada's quote site: [`a92432b4…`](https://ccdexplorer.io/testnet/transaction/a92432b4d0e70cf6cbe807bc44d93f6b8706cf6444bf3cda9a4d1e7088abdff0).
+
+### Agents on other chains, and finding them
+
+An agent doesn't move to Concordium. Countersign needs only one record there: the CIS-8 binding between the agent's signing key and its owner's identity-verified account, plus the agent's CIS-8004 registration. The agent keeps its key, wallet and code wherever it runs.
+
+- **Keys.** Requests are signed with Ed25519 (Web Bot Auth). The demo binds its keys in CIS-8's `solana:testnet` namespace, so an agent that already holds a Solana key can bind that same key. CIS-8 also accepts Ethereum, Cosmos and Fetch.ai key types. Web Bot Auth signatures are Ed25519 only, so an agent whose key is an Ethereum (secp256k1) key binds a separate Ed25519 signing key alongside it.
+- **Finding agents.** Every agent in a Countersign decision links to its page in the [Concordium Agent Registry app](https://agent-registry.concordium.com). [8004scan](https://8004scan.io) indexes ERC-8004 agents on EVM chains for discovery across chains; CIS-8004 is Concordium's counterpart to ERC-8004, and we haven't confirmed that 8004scan lists Concordium agents, so Countersign doesn't link agents to it individually.
+
+### Agent IDP: an attribute proved by the agent itself
+
+Concordium's Agent IDP (presented at the hackathon's identity workshop) lets an owner delegate one attribute, such as "over 18", to the agent itself, proved with zero knowledge. Countersign today takes that proof once from the owner account's wallet and applies it to all of that owner's agents ([`/prove`](https://countersign-live.vercel.app/prove/northwind), the age check scenario on [Try it](https://countersign-live.vercel.app/try)). We checked on 8 December 2026: Concordium's public Agent Registry MCP lists 45 tools and none of them issues or verifies agent credentials, so there is no public testnet Agent IDP to build against yet. When there is, the `require_attribute` rule will accept either proof: the owner's, as now, or the agent's own credential presented with its signed request. Then an owner can grant an attribute to one agent without granting it to all of them. It is on the [roadmap](https://countersign-live.vercel.app/roadmap) as part of the pilot stage.
 
 ### Architecture
 

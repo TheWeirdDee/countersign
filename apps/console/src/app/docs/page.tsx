@@ -123,6 +123,13 @@ pnpm check
               <a className="text-accent underline" href="https://docs.concordium.com/en/mainnet/docs/browser-wallet/setup-browser-wallet.html">Browser Wallet</a> (switch it to testnet;
               test CCD comes from the wallet&rsquo;s faucet), and an https host for two small files.
             </p>
+            <p className="mt-2 text-ink-2">
+              <strong className="font-medium text-ink">Your agent stays where it is.</strong> Only the binding between its signing key and your account (CIS-8) and its registration (CIS-8004)
+              go on Concordium; its code, wallet and other keys stay on its own chain. An agent that already holds a Solana (Ed25519) key can bind that same key. An agent with an
+              Ethereum key binds a separate Ed25519 signing key, since Web Bot Auth signatures are Ed25519. Registered agents are listed in the{" "}
+              <a className="text-accent underline" href="https://agent-registry.concordium.com">Concordium Agent Registry app</a>; for ERC-8004 agents on EVM chains, see{" "}
+              <a className="text-accent underline" href="https://8004scan.io">8004scan</a>.
+            </p>
             <ul className="mt-2 list-disc space-y-1 pl-5 text-ink-2">
               <li>
                 <strong className="font-medium text-ink">In the browser:</strong> <a className="text-accent underline" href="/app/owner">Your agents</a> creates the key on your device

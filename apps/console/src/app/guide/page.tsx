@@ -115,7 +115,7 @@ export default function GuidePage() {
                 Open <A href="/compare">Compare</A> and press <strong className="text-ink">Run both requests</strong>. The real agent Ada gets <Mono>200</Mono>; a copy that uses Ada&rsquo;s badge but not her key gets <Mono>403</Mono>. That&rsquo;s the core idea.
               </li>
               <li>
-                Open <A href="/try">Try it</A> and run the four scenarios: two agents compared, an agent paying for a page (402, then paid, then 200), an owner being blocked across all their agents, and Ada planning and buying from a shopping goal you can edit.
+                Open <A href="/try">Try it</A> and run the five scenarios: two agents compared, an agent paying for a page (402, then paid, then 200), an owner being blocked across all their agents, Ada planning and buying from a shopping goal you can edit, and an age check her owner passes with a Concordium ID proof.
               </li>
               <li>
                 Each result links to its <strong className="text-ink">decision</strong>. Open one: it shows what happened, why, which rule applied, and every check with its source on Concordium.

@@ -291,6 +291,10 @@ export function createCountersign(opts: CountersignOptions) {
       await opts.store.finishPayment(row.id, { status: "failed", error: st.errorReason ?? st.errorMessage ?? "settlement failed", txHash: st.transaction || undefined });
       return refuse("charge", "payment_failed", { why: st.errorMessage ?? st.errorReason ?? "settlement failed" }, { "payment-required": required() }, {}, { payment: { id: row.id, ...paymentInfo, payer, walletMatch, tx: st.transaction || undefined, status: "failed" } });
     }
+    // The same atomic claim as recovery: whichever request settles this payment first gets its one execution. A
+    // recovery retry that won the race already ran the handler; this request then gets the receipt, not a second run.
+    if (!(await opts.store.claimPendingPayment(row.id, st.transaction)))
+      return refuse("charge", "payment_invalid", { why: "this payment has already been consumed; check the original result before paying again" }, { "payment-response": encodePaymentResponseHeader(settledResponse(st.transaction)) }, {}, { payment: { id: row.id, ...paymentInfo, payer, walletMatch, tx: st.transaction, status: "settled" }, tags: ["payment-replay"] });
     const res = await pass("charge", { payment: { id: row.id, ...paymentInfo, payer, walletMatch, tx: st.transaction, status: "settled" } }, { "payment-response": encodePaymentResponseHeader({ ...st, payer }) });
     await opts.store.finishPayment(row.id, { status: "settled", txHash: st.transaction, decisionId: res.decision.id });
     return res;

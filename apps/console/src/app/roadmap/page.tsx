@@ -86,6 +86,7 @@ const STAGES: Stage[] = [
       "Each new operator onboards from the docs alone, measured the same way as stage 2.",
       "SLOs hold across all tenants for 30 days.",
       "Standards work started: the Agent Card service entry and CIS-8 key binding proposed to Concordium, and the payer-must-be-the-agent's-wallet check proposed for x402.",
+      "Agent IDP: once Concordium publishes it on testnet, attribute rules also accept a credential the agent proves itself, so an owner can grant \"over 18\" to one agent instead of all of them. Today the owner account proves it once for all its agents.",
     ],
   },
 ];

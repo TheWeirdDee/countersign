@@ -247,7 +247,7 @@ export default function Home() {
             Compare live <Arrow />
           </LinkButton>
           <LinkButton href="/try" variant="secondary">
-            Run all four scenarios <Arrow />
+            Run all five scenarios <Arrow />
           </LinkButton>
           {VIDEO_URL && (
             <LinkButton href={VIDEO_URL} variant="secondary">
@@ -740,10 +740,10 @@ await f("${STORE_URL}/api/stock?sku=NW-1001");`}
       <section className="glow mx-auto max-w-6xl px-4 pt-36 text-center sm:px-6">
         <Eyebrow className="justify-center">Open source · Apache-2.0</Eyebrow>
         <Display a="Stop blocking every agent." b="Allow the ones someone answers for." className="mx-auto mt-6 max-w-5xl text-4xl md:text-[3.5rem]" />
-        <p className="mx-auto mt-5 max-w-md text-[15px] text-ink-2">Run the four scenarios yourself, live on Concordium testnet.</p>
+        <p className="mx-auto mt-5 max-w-md text-[15px] text-ink-2">Run the five scenarios yourself, live on Concordium testnet.</p>
         <div className="mt-8 flex flex-wrap justify-center gap-3">
           <LinkButton href="/try">
-            Run the four scenarios <Arrow />
+            Run the five scenarios <Arrow />
           </LinkButton>
           <LinkButton href="/evidence" variant="secondary">
             See the evidence <Arrow />

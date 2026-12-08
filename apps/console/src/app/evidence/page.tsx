@@ -3,7 +3,7 @@ import { explorerTx } from "@countersign/core/explorer";
 import { AnchorCard, DecisionCard, EvidenceCard, PaymentCard, ProofCard } from "@/components/business";
 import { PageTitle } from "@/components/ui";
 import { Motion } from "@/components/motion";
-import { allEvidence, latestDecision } from "@/lib/evidence";
+import { ageLoop, allEvidence, latestDecision } from "@/lib/evidence";
 import { OBSERVED_FEE } from "@/lib/business";
 import { VIDEO_URL } from "@/lib/links";
 import { BAN_SITE, REPO_URL } from "@/lib/site-url";
@@ -38,11 +38,12 @@ function Section({ n, id, title, sub, children }: { n: number; id: string; title
 }
 
 export default async function EvidencePage() {
-  const [e, banned, cleoBan, ageRefused] = await Promise.all([
+  const [e, banned, cleoBan, ageRefused, loop] = await Promise.all([
     allEvidence(),
     latestDecision({ reason: "owner_banned", site: BAN_SITE }).then((d) => d ?? latestDecision({ reason: "owner_banned" })),
     latestDecision({ reason: "ok", agent: "Cleo", site: BAN_SITE }),
     latestDecision({ reason: "attribute_required" }),
+    ageLoop(),
   ]);
   const commit = process.env.VERCEL_GIT_COMMIT_SHA;
   return (
@@ -97,7 +98,7 @@ export default async function EvidencePage() {
               <p className="mt-3 text-sm leading-relaxed text-ink-2">
                 {VIDEO_URL
                   ? "The video walks through a copied badge being refused, payments in both directions, an owner account being blocked, the age proof and the anchored record. Every screen in it is the live testnet site."
-                  : "Compare sends Ada's request and the copied badge side by side. Try it runs the four scenarios: the comparison, payments in both directions, an owner account being blocked, and Ada planning and buying. Every run is live on Concordium testnet and lands in the cards below."}
+                  : "Compare sends Ada's request and the copied badge side by side. Try it runs the five scenarios: the comparison, payments in both directions, an owner account being blocked, Ada planning and buying, and the age check with Concordium ID. Every run is live on Concordium testnet and lands in the cards below."}
               </p>
             </div>
             <div className="flex flex-col justify-center gap-3">
@@ -110,7 +111,7 @@ export default async function EvidencePage() {
                 Run the comparison live →
               </a>
               <a href="/try" className="inline-flex items-center justify-center gap-2 rounded-md border border-line px-4 py-2.5 text-sm text-ink hover:border-ink-2">
-                Run all four scenarios →
+                Run all five scenarios →
               </a>
             </div>
           </div>
@@ -165,19 +166,29 @@ export default async function EvidencePage() {
           title="Concordium ID: prove 18 or older"
           sub="A rule can require an attribute. The agent gets 403 with a link for its owner; the owner proves the attribute once with a zero-knowledge proof from their Concordium identity, and the site learns only yes or no."
         >
+          {loop ? (
+            <>
+              <DecisionCard d={loop.refused} eyebrow="1 · Refused until proven" title="The agent asks for the adults-only section" tone="warn" fallback="" />
+              <ProofCard p={loop.proof} />
+              <DecisionCard d={loop.allowed} eyebrow="3 · Same owner account, allowed" title="The same request after the proof" tone="ok" fallback="" />
+            </>
+          ) : (
+            <>
           <DecisionCard d={ageRefused} eyebrow="Refused until proven" title="An agent asks for the adults-only section" tone="warn" fallback="No refusal recorded yet." />
           <ProofCard p={e.proof} />
           <div className="rounded-xl border border-dashed border-line p-5 text-sm text-ink-2 md:col-span-2" data-reveal>
             <p className="font-medium text-ink">Not shown yet</p>
             <p className="mt-1">
-              The full loop for one account (refused, then proof, then the same owner&rsquo;s agent allowed) hasn&rsquo;t been recorded. The proof above was made by an account whose registered agent has no published Agent Card, so its agent can&rsquo;t pass the
-              other checks yet. The refusal and the proof are each real; the steps to record the whole loop are in the{" "}
-              <a className="text-accent underline" href="/guide#prove">
-                guide
+              The full loop for one account (refused, then proof, then the same owner&rsquo;s agent allowed) hasn&rsquo;t been recorded yet. The refusal and the proof above are each real, but for
+              different accounts. Run it yourself with the{" "}
+              <a className="text-accent underline" href="/try">
+                age check scenario on Try it
               </a>
-              .
+              : Ada is refused with a link for her owner account to prove its age; once that account proves it, the same request is allowed and this section shows all three steps.
             </p>
           </div>
+            </>
+          )}
         </Section>
 
         <Section

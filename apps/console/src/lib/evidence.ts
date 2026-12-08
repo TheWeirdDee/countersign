@@ -108,6 +108,36 @@ export function latestProof(site = DEMO_SITE) {
   });
 }
 
+/**
+ * The full Concordium ID loop for ONE owner account, if it has happened: an agent refused on /restricted for want
+ * of the proof, then that owner account's accepted proof, then the same owner's agent allowed on /restricted.
+ */
+export function ageLoop(site = DEMO_SITE) {
+  return safe(async () => {
+    const r = await q1<{ owner: string; refused_id: string; refused_at: Date; refused_agent: string | null; verified_at: Date; expires_at: Date; allowed_id: string; allowed_at: Date; allowed_agent: string | null }>(
+      `select r.owner_account as owner, r.id as refused_id, r.received_at as refused_at, r.agent_name as refused_agent,
+              a.verified_at, a.expires_at, ok.id as allowed_id, ok.received_at as allowed_at, ok.agent_name as allowed_agent
+         from sites s
+         join owner_attestations a on a.site_id = s.id and a.value and a.attribute = 'ageOver18'
+         join lateral (select d.* from decisions d where d.site_id = s.id and d.owner_account = a.owner_account and d.reason = 'attribute_required'
+                         and d.received_at < a.verified_at order by d.received_at desc limit 1) r on true
+         join lateral (select d.* from decisions d where d.site_id = s.id and d.owner_account = a.owner_account and d.path = '/restricted'
+                         and d.http_status = 200 and d.received_at > a.verified_at order by d.received_at asc limit 1) ok on true
+        where s.slug = $1
+        order by ok.received_at desc limit 1`,
+      [site],
+    );
+    if (!r) return null;
+    const iso = (d: Date) => new Date(d).toISOString();
+    return {
+      owner: r.owner,
+      refused: { site, id: r.refused_id, agent: r.refused_agent, path: "/restricted", status: 403, reason: "attribute_required", owner: r.owner, at: iso(r.refused_at) } satisfies DecisionEvidence,
+      proof: { site, owner: r.owner, attribute: "ageOver18", verifiedAt: iso(r.verified_at), expiresAt: iso(r.expires_at) } satisfies ProofEvidence,
+      allowed: { site, id: r.allowed_id, agent: r.allowed_agent, path: "/restricted", status: 200, reason: "ok", owner: r.owner, at: iso(r.allowed_at) } satisfies DecisionEvidence,
+    };
+  });
+}
+
 export async function allEvidence() {
   const [adaPays, cleoPays, adaAllowed, copyRefused, anchor, proof] = await Promise.all([
     latestPayment(DEMO_SITE),

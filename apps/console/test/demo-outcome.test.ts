@@ -46,8 +46,24 @@ describe("how a run ended", () => {
     expect(assessRun("ban", ok).outcome).toBe("as_expected");
     expect(assessRun("ban", ok.slice(0, 8)).outcome).toBe("unexpected");
   });
+  const say = (t: string) => step(null, { label: `Ada: ${t}`, request: "—", narration: true });
+  const order = () => step(201, { orderUrl: "https://northwind-countersign.vercel.app/orders/1" });
+  it("plan: the exact sequence seen live (200, 200, 200, 201 + order link, then Ada's summary) is done", () => {
+    expect(assessRun("plan", [step(200), step(200), step(200), order(), say("Ordered sandpaper and wood glue.")]).outcome).toBe("as_expected");
+  });
+  it("plan: narration alone or a run that never reaches checkout is not done", () => {
+    const a = assessRun("plan", [step(200), step(200), say("I couldn't find wood glue within budget.")]);
+    expect(a.outcome).toBe("unexpected");
+    expect(a.note).toMatch(/order placed/);
+    expect(assessRun("plan", [say("hi")]).outcome).toBe("unexpected");
+    expect(assessRun("plan", [step(201)]).outcome).toBe("unexpected"); // 201 without an order link
+  });
+  it("age: refused until the proof, allowed after; anything else is unexpected", () => {
+    expect(assessRun("age", [step(403, { reason: "attribute_required" })]).outcome).toBe("as_expected");
+    expect(assessRun("age", [step(200)]).outcome).toBe("as_expected");
+    expect(assessRun("age", [step(403, { reason: "bad_signature" })]).outcome).toBe("unexpected");
+  });
   it("plan: any server error makes it unexpected", () => {
-    expect(assessRun("plan", [step(200), step(201)]).outcome).toBe("as_expected");
-    expect(assessRun("plan", [step(200), step(500)]).outcome).toBe("unexpected");
+    expect(assessRun("plan", [step(200), order(), step(500)]).outcome).toBe("unexpected");
   });
 });

@@ -104,13 +104,13 @@ export async function runAdaPlanner(goal: string, onStep: (s: StepResult) => voi
       msg = await chat(messages);
     } catch (e) {
       if (!ordered) throw e;
-      push({ agent: "Ada", label: `Ada: order placed (the model's closing summary didn't arrive: ${(e as Error).message})`, request: "—", status: null, ms: 0 });
+      push({ agent: "Ada", label: `Ada: order placed (the model's closing summary didn't arrive: ${(e as Error).message})`, request: "—", status: null, ms: 0, narration: true });
       return steps;
     }
     messages.push({ role: "assistant", content: msg.content ?? null, tool_calls: msg.tool_calls });
     const calls = msg.tool_calls ?? [];
     if (!calls.length) {
-      push({ agent: "Ada", label: `Ada: ${msg.content ?? "(no answer)"}`, request: "—", status: null, ms: 0 });
+      push({ agent: "Ada", label: `Ada: ${msg.content ?? "(no answer)"}`, request: "—", status: null, ms: 0, narration: true });
       return steps;
     }
     for (const call of calls) {
@@ -122,7 +122,7 @@ export async function runAdaPlanner(goal: string, onStep: (s: StepResult) => voi
       }
       const name = call.function.name;
       if (name === "finish") {
-        push({ agent: "Ada", label: `Ada: ${String(args.summary ?? "Done.")}`, request: "—", status: null, ms: 0 });
+        push({ agent: "Ada", label: `Ada: ${String(args.summary ?? "Done.")}`, request: "—", status: null, ms: 0, narration: true });
         return steps;
       }
       let path = "";
@@ -174,6 +174,6 @@ export async function runAdaPlanner(goal: string, onStep: (s: StepResult) => voi
       messages.push({ role: "tool", tool_call_id: call.id, content: res.ok ? content : JSON.stringify({ status: res.status, refused: content.slice(0, 600) }) });
     }
   }
-  push({ agent: "Ada", label: "Ada stopped: step limit reached.", request: "—", status: null, ms: 0 });
+  push({ agent: "Ada", label: "Ada stopped: step limit reached.", request: "—", status: null, ms: 0, narration: true });
   return steps;
 }

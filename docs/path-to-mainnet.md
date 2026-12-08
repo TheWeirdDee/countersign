@@ -87,3 +87,4 @@ A second pilot with an online store, measuring the agent requests that were bloc
 - Propose the `web-bot-auth` Agent Card service entry and the CIS-8 Ed25519 binding pattern for Concordium's docs.
 - Contribute an x402 extension for agent-wallet matching (the payer must be the agent's registered wallet), alongside x402-foundation issue #4182.
 - Track the IETF Web Bot Auth drafts, and update the verifier as the protocol draft moves past -01.
+- Agent IDP: when Concordium publishes an Agent IDP on testnet, accept an attribute credential presented by the agent itself, alongside the owner-account proof used today, so an owner can grant an attribute to one agent rather than all of them. As of 8 December 2026 the public Agent Registry MCP has no tool for agent credentials.

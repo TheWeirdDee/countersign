@@ -67,6 +67,14 @@ export function StepRow({ s }: { s: StepResult }) {
           </li>
         </ol>
       )}
+      {s.proofUrl && (
+        <p className="text-sm">
+          <a className="font-medium text-accent underline" href={s.proofUrl} target="_blank" rel="noreferrer">
+            Prove it with the owner account&rsquo;s Browser Wallet
+          </a>{" "}
+          <span className="text-muted">(opens in a new tab; then run this scenario again)</span>
+        </p>
+      )}
       {s.error && <p className="text-sm text-bad">{s.error}</p>}
       {(s.decisionId || s.orderUrl) && (
         <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm">

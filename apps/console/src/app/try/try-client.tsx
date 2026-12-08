@@ -30,6 +30,7 @@ export function TryClient() {
         pay: paid ? "Settled payments are final; running it again makes new payments." : "No payment settled, so running it again is safe.",
         ban: "The scenario lifts its block on its own isolated site; you can run it again.",
         plan: "Orders already placed stay placed; asking again starts a new shopping run.",
+        age: "Running it again sends one new request.",
       };
       return `This run stopped before the end${why ? ` (${why})` : ""}. ${kept} ${retry[scenario]}`;
     };
@@ -91,7 +92,7 @@ export function TryClient() {
   const counted = `${decided} decision${decided === 1 ? "" : "s"}`;
   return (
     <>
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {(Object.keys(SCENARIOS) as Scenario[]).map((k) => (
           <Card key={k} className="flex flex-col gap-3 p-4">
             <div className="flex items-center justify-between gap-2">

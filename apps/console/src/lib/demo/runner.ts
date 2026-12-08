@@ -56,7 +56,12 @@ async function signedGet(name: DemoAgent, path: string, label: string, pay = fal
   try {
     const f = await agentFetch(name, { pay, onPayment: (p) => void (payment = { transaction: p.transaction, amount: p.amount, asset: p.asset, payer: p.payer, payTo: p.payTo }) });
     const [res, ms] = await timed(() => f(url, { headers }));
-    return { ...fromResponse({ agent: DISPLAY[name], label, request: `GET ${path}` }, res, ms, site), payment };
+    const step = { ...fromResponse({ agent: DISPLAY[name], label, request: `GET ${path}` }, res, ms, site), payment };
+    if (step.reason === "attribute_required") {
+      const body = (await res.clone().json().catch(() => ({}))) as { proof_url?: string };
+      if (body.proof_url) step.proofUrl = body.proof_url;
+    }
+    return step;
   } catch (e) {
     return { agent: DISPLAY[name], label, request: `GET ${path}`, site, status: null, ms: 0, error: (e as Error).message };
   }
@@ -129,6 +134,9 @@ export async function runScenario(scenario: Scenario, ipHash: string | null, onS
       push(await signedGet("ada", "/api/stock?sku=NW-1001", "Pays the x402 price from her registered agent wallet", true));
       // The other direction: Ada is paid. Cleo buys a quote from Ada's own Countersign-protected service.
       push(await signedGet("cleo", "/quote?sku=NW-1021&qty=10", "Buys a quote from Ada; pays Ada's agent wallet", true, {}, AGENT_HOST("ada")));
+    } else if (scenario === "age") {
+      // The store's /restricted rule needs the owner's ageOver18 proof (Concordium ID, zero knowledge).
+      push(await signedGet("ada", "/restricted", "Asks for an 18+ product"));
     } else if (scenario === "plan") {
       const { runAdaPlanner } = await import("./ada-llm");
       await runAdaPlanner((goal || DEFAULT_GOAL).slice(0, 300), push);
