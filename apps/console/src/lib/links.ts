@@ -1,5 +1,5 @@
 /** The published demo video. Empty until it is uploaded; pages show the link only when it is set. */
-export const VIDEO_URL = "";
+export const VIDEO_URL = "https://youtu.be/4sFMc0rm7yk";
 
 /** Every deployed URL, API, receipt and main code path. Shown on /docs#resources; the README has the same list. */
 export const LINKS: Array<[string, Array<[string, string]>]> = [

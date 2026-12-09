@@ -1,1 +1,123 @@
-{}
+{
+  "s01-what": {
+    "file": "voice/s01-what.wav",
+    "seconds": 11.76,
+    "pauses": [
+      5.45,
+      7.1,
+      10.08
+    ]
+  },
+  "s02-problem": {
+    "file": "voice/s02-problem.wav",
+    "seconds": 10.4,
+    "pauses": [
+      0.12,
+      4.62,
+      6.02,
+      7.64
+    ]
+  },
+  "s03-compare": {
+    "file": "voice/s03-compare.wav",
+    "seconds": 21.6,
+    "pauses": [
+      1.42,
+      3.08,
+      5.48,
+      9.97,
+      11.83,
+      14.06,
+      18.42,
+      19.88
+    ]
+  },
+  "s04-decision": {
+    "file": "voice/s04-decision.wav",
+    "seconds": 12.08,
+    "pauses": [
+      2.85,
+      4.09,
+      4.94,
+      6.01,
+      7.9,
+      10.71
+    ]
+  },
+  "s05-pay": {
+    "file": "voice/s05-pay.wav",
+    "seconds": 16.56,
+    "pauses": [
+      1.57,
+      3.59,
+      5.71,
+      9.51,
+      11.59,
+      13.63
+    ]
+  },
+  "s06-ban": {
+    "file": "voice/s06-ban.wav",
+    "seconds": 9.36,
+    "pauses": [
+      0.09,
+      1.19,
+      3.53,
+      5.35,
+      6.87,
+      8.41
+    ]
+  },
+  "s07-owners": {
+    "file": "voice/s07-owners.wav",
+    "seconds": 5,
+    "pauses": []
+  },
+  "s08-operators": {
+    "file": "voice/s08-operators.wav",
+    "seconds": 10.56,
+    "pauses": [
+      0.09,
+      1.14,
+      2.9,
+      4.94,
+      6.01,
+      8.43
+    ]
+  },
+  "s09-hood": {
+    "file": "voice/s09-hood.wav",
+    "seconds": 15.68,
+    "pauses": [
+      0.09,
+      1.85,
+      3.31,
+      4.83,
+      7.78,
+      9.3,
+      11.77,
+      13.72
+    ]
+  },
+  "s10-close": {
+    "file": "voice/s10-close.wav",
+    "seconds": 4.16,
+    "pauses": [
+      0.95
+    ]
+  },
+  "s06b-age": {
+    "file": "voice/s06b-age.wav",
+    "seconds": 17.52,
+    "pauses": [
+      2.54,
+      6.08,
+      7.6,
+      10.16,
+      11.94,
+      13.48,
+      14.46,
+      16.55
+    ]
+  }
+}

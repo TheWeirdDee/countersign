@@ -19,7 +19,7 @@ Live demo: https://countersign-live.vercel.app · New here? The [guide](https://
 |---|---|---|
 | **Compare live** | [/compare](https://countersign-live.vercel.app/compare) | Ada's signed request gets 200; a copy of her valid badge, signed with another key, gets 403 `bad_signature`. A badge-only check lets both in. |
 | **Run all five scenarios** | [/try](https://countersign-live.vercel.app/try) | The comparison, payments in both directions, blocking an owner account, Ada planning and buying, and the age check with Concordium ID. Every row links to its decision. |
-| **Watch the demo** | link added here when the video is published | The same flows, narrated, in about two minutes. |
+| **Watch the demo** | [youtu.be/4sFMc0rm7yk](https://youtu.be/4sFMc0rm7yk) | The same flows, narrated, in 2 minutes 25 seconds, including the age check from refused to allowed. |
 | **View on-chain proof** | [/evidence](https://countersign-live.vercel.app/evidence) | Every claim one click from its proof: live decisions, both payment receipts with the decisions they paid for, the anchored record, the age proof, measured results. |
 
 Everything runs on Concordium **testnet**.
@@ -318,7 +318,7 @@ Four gated stages, each with exit criteria (the pilot and the cost gate are abov
 
 ## Resources
 
-- **Video (2 minutes):** link added here when it is published.
+- **Video (2 minutes 25 seconds):** https://youtu.be/4sFMc0rm7yk
 - **Guide:** [countersign-live.vercel.app/guide](https://countersign-live.vercel.app/guide)
 - **Docs:** [countersign-live.vercel.app/docs](https://countersign-live.vercel.app/docs)
 

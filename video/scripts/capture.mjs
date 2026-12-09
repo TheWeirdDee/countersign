@@ -171,6 +171,39 @@ if (MODE === "live") {
   await shot(p, "decision", { title: "h1", summary: "dl", checks: "#checks", checksList: "section[aria-labelledby=checks] ol", who: "section[aria-labelledby=who]" });
   meta.decision.decisionId = process.argv[3];
   await c.close();
+} else if (MODE === "age-before" || MODE === "age-after") {
+  // The age loop for Ada's owner account, in two passes around the owner's own Browser Wallet proof:
+  //   node scripts/capture.mjs age-before   # Ada refused, with the link for her owner to prove it
+  //   (the owner approves the proof in their Browser Wallet, from that link)
+  //   node scripts/capture.mjs age-after    # the same request allowed, and /evidence showing all three steps
+  const c = await ctx();
+  const p = await c.newPage();
+  await p.goto(LIVE + "/try", { waitUntil: "networkidle" });
+  const btn = p.getByRole("button", { name: "Send Ada to the 18+ shelf" });
+  await btn.click();
+  await p.getByText(/^Done: \d+/).waitFor({ timeout: 180000 });
+  await p.waitForTimeout(800);
+  const ageRow = p.locator("#stream ~ div ol > li", { hasText: "18+" }).last();
+  if (MODE === "age-before") {
+    const proofLink = ageRow.getByRole("link", { name: /Prove it with the owner account/ });
+    if (!(await proofLink.count())) throw new Error(`Ada wasn't refused for the age check: ${await ageRow.innerText()}`);
+    await shot(p, "try-age-refused", { btn, stream: "#stream", row: ageRow, proofLink });
+    meta["try-age-refused"].proofUrl = await proofLink.getAttribute("href");
+  } else {
+    if (await ageRow.getByRole("link", { name: /Prove it with the owner account/ }).count())
+      throw new Error("Ada is still refused: the owner account hasn't proved it is 18 or older yet.");
+    await shot(p, "try-age-allowed", { btn, stream: "#stream", row: ageRow });
+    await p.goto(LIVE + "/evidence#identity", { waitUntil: "networkidle" });
+    const card = (t) => p.locator("#identity .panel", { hasText: t }).first();
+    if (!(await card("3 · Same owner account, allowed").count())) throw new Error("/evidence doesn't show the full age loop yet.");
+    await shot(p, "evidence-age", {
+      section: "#identity",
+      refused: card("1 · Refused until proven"),
+      proof: card("Zero-knowledge age proof accepted"),
+      allowed: card("3 · Same owner account, allowed"),
+    });
+  }
+  await c.close();
 } else {
   const c = await ctx(process.env.OWNER_COOKIE, LOCAL);
   const p = await c.newPage();

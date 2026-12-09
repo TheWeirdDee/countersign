@@ -94,7 +94,7 @@ export default async function EvidencePage() {
           <div className="panel grid gap-6 p-6 md:grid-cols-[1.4fr_1fr] md:p-8" data-reveal>
             <div>
               <p className="eyebrow !text-[10px]">Start here</p>
-              <p className="mt-3 text-2xl font-semibold tracking-tight">{VIDEO_URL ? "The demo in 2 minutes, then try it yourself" : "Run it yourself in two minutes"}</p>
+              <p className="mt-3 text-2xl font-semibold tracking-tight">{VIDEO_URL ? "The demo in under 3 minutes, then try it yourself" : "Run it yourself in two minutes"}</p>
               <p className="mt-3 text-sm leading-relaxed text-ink-2">
                 {VIDEO_URL
                   ? "The video walks through a copied badge being refused, payments in both directions, an owner account being blocked, the age proof and the anchored record. Every screen in it is the live testnet site."
